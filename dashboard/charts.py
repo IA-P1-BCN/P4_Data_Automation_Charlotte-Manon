@@ -191,3 +191,142 @@ def state_revenue_table(states: pd.DataFrame) -> pd.DataFrame:
         "Orders": states["orders"].map(format_count),
         "Average ticket": states["average_ticket"].map(format_amount),
     }, index=pd.Index(states.index, name="Code"))
+
+
+# --- Time axis (T29) ---------------------------------------------------------------------------------
+
+SPARSE_EDGE_SHARE = 0.05  # edge months below this share of the busiest month's orders are hidden
+STABLE_TICKET_CHANGE = 0.05  # within this change, growth is attributed to the number of orders
+SURFACE_COLORS = {"light": "#ffffff", "dark": "#0e1117"}  # Streamlit's page background, for the marker ring
+
+
+def monthly_trend(pedidos: pd.DataFrame) -> pd.DataFrame:
+    """One row per calendar month (pd.Period) from the first to the last month: orders, revenue, average ticket.
+
+    A month with no order inside the period has 0 orders, 0 revenue and no average ticket.
+    """
+    month = pd.PeriodIndex.from_fields(
+        year=pedidos["purchase_year"].to_numpy(dtype=int), month=pedidos["purchase_month"].to_numpy(dtype=int),
+        freq="M",
+    )
+    monthly = pedidos.groupby(month).agg(orders=("payment_total", "size"), revenue=("payment_total", "sum"))
+    monthly = monthly.reindex(pd.period_range(monthly.index.min(), monthly.index.max(), freq="M"), fill_value=0)
+    monthly.index.name = "month"
+    monthly["average_ticket"] = monthly["revenue"] / monthly["orders"].where(monthly["orders"] > 0)
+    return monthly
+
+
+def trim_sparse_edges(monthly: pd.DataFrame) -> tuple[pd.DataFrame, list[tuple[pd.Period, pd.Period]]]:
+    """Drop leading and trailing months with too few orders; return the shown months and the hidden ranges."""
+    dense = (monthly["orders"] >= SPARSE_EDGE_SHARE * monthly["orders"].max()).to_numpy()
+    first, last = dense.argmax(), len(dense) - 1 - dense[::-1].argmax()
+    hidden = []
+    if first > 0:
+        hidden.append((monthly.index[0], monthly.index[first - 1]))
+    if last < len(monthly) - 1:
+        hidden.append((monthly.index[last + 1], monthly.index[-1]))
+    return monthly.iloc[first:last + 1], hidden
+
+
+def hidden_months_caption(hidden: list[tuple[pd.Period, pd.Period]]) -> str | None:
+    if not hidden:
+        return None
+    ranges = ", ".join(format_month_range(start, end) for start, end in hidden)
+    return (f"Hidden at the edges, with fewer than {SPARSE_EDGE_SHARE * 100:.0f} % of the busiest month's orders: "
+            f"{ranges}.")
+
+
+def growth_headline(monthly: pd.DataFrame) -> tuple[str, str | None]:
+    """Year-over-year growth of the latest year's months against the same months a year before."""
+    latest_year = monthly.index.max().year
+    latest = monthly[monthly.index.year == latest_year]
+    previous_months = latest.index - 12
+    if not previous_months.isin(monthly.index).all():
+        return busiest_month_title(monthly), None
+    previous = monthly.loc[previous_months]
+    if previous["orders"].sum() == 0:
+        return busiest_month_title(monthly), None
+    revenue_change = latest["revenue"].sum() / previous["revenue"].sum() - 1
+    orders_change = latest["orders"].sum() / previous["orders"].sum() - 1
+    ticket_change = ((latest["revenue"].sum() / latest["orders"].sum())
+                     / (previous["revenue"].sum() / previous["orders"].sum()) - 1)
+    direction = "up" if revenue_change >= 0 else "down"
+    title = f"Revenue {direction} {abs(revenue_change) * 100:.0f} % on the same months of {latest_year - 1}"
+    return title, growth_driver(orders_change, ticket_change)
+
+
+def growth_driver(orders_change: float, ticket_change: float) -> str:
+    orders, ticket = format_change(orders_change), format_change(ticket_change)
+    if abs(ticket_change) > STABLE_TICKET_CHANGE:
+        return f"Orders {orders}, average ticket {ticket}"
+    if orders_change >= 0:
+        return f"Driven by more orders ({orders}), not bigger baskets ({ticket})"
+    return f"Driven by fewer orders ({orders}), not smaller baskets ({ticket})"
+
+
+def busiest_month_title(monthly: pd.DataFrame) -> str:
+    peak = monthly["revenue"].idxmax()
+    return f"Busiest month: {peak.strftime('%B %Y')}, {format_compact_amount(monthly.loc[peak, 'revenue'])}"
+
+
+def monthly_trend_figure(monthly: pd.DataFrame, theme: str = "light") -> go.Figure:
+    accent = colors_for(EMPHASIS_COLORS, theme)["accent"]
+    surface = SURFACE_COLORS.get(theme, SURFACE_COLORS["light"])
+    title, subtitle = growth_headline(monthly)
+    months = monthly.index.to_timestamp()
+    peak = monthly["revenue"].idxmax()
+    peak_revenue = monthly.loc[peak, "revenue"]
+    figure = go.Figure([
+        go.Scatter(
+            x=months, y=monthly["revenue"], mode="lines", line={"color": accent, "width": 2},
+            customdata=list(zip(monthly["revenue"].map(format_amount), monthly["orders"].map(format_count),
+                                monthly["average_ticket"].map(format_amount))),
+            hovertemplate=("Revenue: %{customdata[0]}<br>Orders: %{customdata[1]}"
+                           "<br>Average ticket: %{customdata[2]}<extra></extra>"),
+        ),
+        go.Scatter(
+            x=[peak.to_timestamp()], y=[peak_revenue], mode="markers+text", hoverinfo="skip",
+            marker={"color": accent, "size": 10, "line": {"color": surface, "width": 2}},
+            text=[f"{format_month(peak)}: {format_compact_amount(peak_revenue)}"], textposition="top center",
+        ),
+    ])
+    figure.update_layout(
+        title={"text": title, "subtitle": {"text": subtitle or ""}},
+        showlegend=False, hovermode="x unified", margin={"t": 90},
+    )
+    figure.update_xaxes(title_text="Purchase month", tickformat="%b %Y", hoverformat="%B %Y")
+    figure.update_yaxes(title_text="Revenue (R$)", tickprefix="R$ ", tickformat="~s", range=[0, peak_revenue * 1.2])
+    return figure
+
+
+def monthly_trend_table(monthly: pd.DataFrame) -> pd.DataFrame:
+    """The figures behind the chart, one row per shown month, formatted like the tooltip."""
+    return pd.DataFrame({
+        "Orders": monthly["orders"].map(format_count),
+        "Revenue": monthly["revenue"].map(format_amount),
+        "Average ticket": monthly["average_ticket"].map(format_amount),
+    }).set_axis(pd.Index([format_month(month) for month in monthly.index], name="Month"))
+
+
+def format_month(month: pd.Period) -> str:
+    return month.strftime("%b %Y")
+
+
+def format_month_range(start: pd.Period, end: pd.Period) -> str:
+    if start == end:
+        return format_month(start)
+    if start.year == end.year:
+        return f"{start.strftime('%b')}–{format_month(end)}"
+    return f"{format_month(start)} – {format_month(end)}"
+
+
+def format_change(change: float) -> str:
+    return f"{round(change * 100):+d} %"
+
+
+def format_compact_amount(amount: float) -> str:
+    if amount >= 1_000_000:
+        return f"R$ {amount / 1_000_000:.2f}M"
+    if amount >= 1_000:
+        return f"R$ {amount / 1_000:.0f}k"
+    return f"R$ {amount:.0f}"

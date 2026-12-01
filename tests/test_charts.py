@@ -1,11 +1,12 @@
-"""Dashboard charts (T27 customers, T28 states) on small fixed pedidos samples, checked by hand."""
+"""Dashboard charts (T27 customers, T28 states, T29 months) on small fixed pedidos samples, checked by hand."""
 
 import pandas as pd
 import pytest
 
 from charts import (ONE_TIME, REPEAT, customer_headline, customer_segments, customer_segments_figure,
-                    customer_segments_table, revenue_by_state, state_revenue_figure, state_revenue_headline,
-                    state_revenue_table)
+                    customer_segments_table, growth_headline, hidden_months_caption, monthly_trend,
+                    monthly_trend_figure, monthly_trend_table, revenue_by_state, state_revenue_figure,
+                    state_revenue_headline, state_revenue_table, trim_sparse_edges)
 
 
 def make_pedidos(orders: list[tuple[str, float]]) -> pd.DataFrame:
@@ -137,3 +138,88 @@ def test_state_table_follows_the_bar_order(states):
     assert table.loc["RJ"].to_dict() == {
         "State": "Rio de Janeiro", "Revenue": "R$ 150", "Share": "25.0 %", "Orders": "1", "Average ticket": "R$ 150",
     }
+
+
+# --- Orders and revenue over time (T29) ----------------------------------------------------------------
+
+def make_monthly_pedidos(months: list[tuple[int, int, int, float]]) -> pd.DataFrame:
+    """(year, month, number of orders, amount of each order) -> one row per order."""
+    rows = [(year, month, amount) for year, month, count, amount in months for _ in range(count)]
+    return pd.DataFrame(rows, columns=["purchase_year", "purchase_month", "payment_total"]).astype(
+        {"purchase_year": "Int64", "purchase_month": "Int64", "payment_total": "float64"})
+
+
+def month(text: str) -> pd.Period:
+    return pd.Period(text, freq="M")
+
+
+@pytest.fixture
+def two_years() -> pd.DataFrame:
+    # Jan–Feb 2018 vs Jan–Feb 2017: orders 3 -> 6, ticket 100 -> 101, revenue 300 -> 606. Mar–Dec 2017 empty.
+    return monthly_trend(make_monthly_pedidos(
+        [(2017, 1, 2, 100.0), (2017, 2, 1, 100.0), (2018, 1, 4, 100.0), (2018, 2, 2, 103.0)]))
+
+
+def test_monthly_figures_and_empty_months_inside_the_period(two_years):
+    assert two_years.index[0] == month("2017-01") and two_years.index[-1] == month("2018-02")
+    assert len(two_years) == 14
+    assert two_years.loc[month("2018-02"), "revenue"] == pytest.approx(206)
+    assert two_years.loc[month("2018-01"), "orders"] == 4
+    assert two_years.loc[month("2017-06"), "orders"] == 0
+    assert pd.isna(two_years.loc[month("2017-06"), "average_ticket"])
+    assert monthly_trend_table(two_years).loc["Jun 2017"].to_dict() == {
+        "Orders": "0", "Revenue": "R$ 0", "Average ticket": "—"}
+
+
+def test_sparse_edges_are_hidden_and_named():
+    # Busiest month has 40 orders, so the threshold is 2: Oct–Nov 2016 and Feb 2017 are hidden.
+    monthly = monthly_trend(make_monthly_pedidos(
+        [(2016, 10, 1, 10.0), (2016, 12, 30, 10.0), (2017, 1, 40, 10.0), (2017, 2, 1, 10.0)]))
+    shown, hidden = trim_sparse_edges(monthly)
+
+    assert list(shown.index) == [month("2016-12"), month("2017-01")]
+    assert hidden == [(month("2016-10"), month("2016-11")), (month("2017-02"), month("2017-02"))]
+    assert hidden_months_caption(hidden) == (
+        "Hidden at the edges, with fewer than 5 % of the busiest month's orders: Oct–Nov 2016, Feb 2017.")
+
+
+def test_nothing_hidden_without_sparse_edges(two_years):
+    shown, hidden = trim_sparse_edges(two_years)
+    assert len(shown) == len(two_years) and hidden == []
+    assert hidden_months_caption(hidden) is None
+
+
+def test_growth_headline_driven_by_orders(two_years):
+    assert growth_headline(two_years) == (
+        "Revenue up 102 % on the same months of 2017",
+        "Driven by more orders (+100 %), not bigger baskets (+1 %)",
+    )
+
+
+def test_growth_headline_when_revenue_falls():
+    monthly = monthly_trend(make_monthly_pedidos([(2017, 1, 5, 100.0), (2018, 1, 4, 100.0)]))
+    assert growth_headline(monthly) == (
+        "Revenue down 20 % on the same months of 2017",
+        "Driven by fewer orders (-20 %), not smaller baskets (+0 %)",
+    )
+
+
+def test_growth_headline_when_the_ticket_moved_too():
+    monthly = monthly_trend(make_monthly_pedidos([(2017, 1, 1, 100.0), (2018, 1, 2, 150.0)]))
+    assert growth_headline(monthly) == (
+        "Revenue up 200 % on the same months of 2017", "Orders +100 %, average ticket +50 %")
+
+
+def test_busiest_month_title_without_a_previous_year():
+    monthly = monthly_trend(make_monthly_pedidos([(2018, 1, 4, 100.0), (2018, 2, 3, 1_000_000.0)]))
+    assert growth_headline(monthly) == ("Busiest month: February 2018, R$ 3.00M", None)
+
+
+def test_monthly_figure_marks_the_busiest_month(two_years):
+    figure = monthly_trend_figure(two_years, theme="dark")
+    line, peak = figure.data
+
+    assert line.line.color == "#338ced"
+    assert list(peak.text) == ["Jan 2018: R$ 400"]
+    assert figure.layout.title.text == "Revenue up 102 % on the same months of 2017"
+    assert figure.layout.yaxis.title.text == "Revenue (R$)"
