@@ -1,240 +1,226 @@
-# 📊 Proyecto - Automatización MySQL → Python → Dashboard
+# Olist Automation: MySQL → Python → Dashboard
 
-## 📝 Descripción del proyecto
+One command extracts and validates data from a MySQL database (Olist marketplace), writes ready-to-use CSV files, and an interactive Streamlit dashboard reads them. No manual step in any external tool: if the data changes, run it again and everything updates.
 
-Este proyecto automatiza la extracción y el análisis de datos de una base SQL con Python.
-Un único comando genera varios archivos CSV y un **dashboard interactivo hecho también en Python**
-(Streamlit) que lee esos CSV. No hay pasos manuales en ninguna herramienta externa: si cambian los
-datos, se vuelve a ejecutar y todo se actualiza.
+**Flow:** MySQL → Python ETL → CSV (`output/`) → Streamlit dashboard
 
-**Flujo:** MySQL → ETL en Python → CSV → Dashboard en Streamlit
+> The original assignment text (in Spanish) is kept in [`BRIEFING.md`](BRIEFING.md).
 
-## 🎯 Objetivos concretos
+## Table of contents
+1. [What the project asks for](#1-what-the-project-asks-for)
+2. [Team and board](#2-team-and-board)
+3. [Dataset](#3-dataset)
+4. [Grain](#4-grain)
+5. [Datasets and CSV contract](#5-datasets-and-csv-contract)
+6. [KPIs](#6-kpis)
+7. [Grain validation](#7-grain-validation)
+8. [Project structure](#8-project-structure)
+9. [Installation and usage](#9-installation-and-usage)
+10. [Automation process](#10-automation-process)
+11. [Team conventions](#11-team-conventions)
 
-- Automatizar la extracción de datos desde MySQL
-- Generar 3 o más datasets en formato CSV ya procesados
-- Construir un dashboard interactivo que lea esos CSV
-- Documentar y estructurar el proyecto para que cualquiera pueda ejecutarlo
+---
 
-## 🗄️ El dataset: Olist
+## 1. What the project asks for
 
-Usaremos el dataset público de **Olist**, con datos reales de un marketplace brasileño donde
-vendedores pequeños publican productos y los clientes los compran. Son **99.441 pedidos entre 2016 y 2018**.
+**Goals**
+- Automate data extraction from MySQL.
+- Generate **3 or more** processed datasets as CSV.
+- Build an interactive dashboard that reads those CSV files.
+- Document and structure the project so anyone can run it.
 
-| Tabla (en MySQL) | Filas | Qué contiene | Una fila representa |
-| :--- | ---: | :--- | :--- |
-| `customers` | 99.441 | Ciudad y estado del cliente | Un cliente **por pedido** (`customer_id`). La persona real es `customer_unique_id` |
-| `orders` | 99.441 | Estado y fechas del pedido (compra, aprobación, envío, entrega real y estimada) | Un pedido |
-| `order_items` | 112.650 | Productos de cada pedido, con precio y flete | Un artículo dentro de un pedido |
-| `order_payments` | 103.886 | Cómo se pagó (tipo, cuotas, valor) | Un pago (un pedido puede tener varios) |
-| `order_reviews` | 99.224 | Puntuación y comentario del cliente | Una reseña |
-| `products` | 32.951 | Categoría y medidas del producto | Un producto |
-| `sellers` | 3.095 | Ciudad y estado del vendedor | Un vendedor |
-| `geolocation` | 1.000.163 | Coordenadas por código postal | Un punto geográfico (hay muchos por código postal) |
-| `categoria_traduccion` | 71 | Nombre de categoría en portugués e inglés | Una categoría |
+**Analysis axes** (one chart each)
+- Customers and purchase patterns
+- Geographic distribution of revenue (Brazilian states and cities)
+- Time trends of orders, payments and delivery times
+- Key sellers and categories
 
-### Instalación
+**Deliverables**
+- GitHub repository.
+- Streamlit dashboard with **at least 4 KPIs** on top, **at least 4 charts** covering the 4 axes, and **at least 2 interactive filters** (e.g. year and state).
+- Documentation: this README (installation, usage, grain, KPIs, CSV contract) and the explanation of the automation process.
 
-1. Descarguen el dataset de Kaggle: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
-   (necesitan una cuenta gratuita de Kaggle). Descomprimen el `.zip` en una carpeta, por ejemplo `kaggle/`.
-2. Creen la base de datos en MySQL:
+**Evaluation criteria:** automated environment, team management, dataset evaluation (**the grain is defined, respected and validated**), dynamic interfaces.
 
-   ```sql
-   CREATE DATABASE olist CHARACTER SET utf8mb4;
-   ```
+**Deadline:** Friday (1 week project).
 
-3. Carguen los CSV como tablas. Usen estos nombres para que todos los equipos trabajen igual:
+## 2. Team and board
 
-   | Archivo CSV | Tabla en MySQL |
-   | :--- | :--- |
-   | `olist_customers_dataset.csv` | `customers` |
-   | `olist_orders_dataset.csv` | `orders` |
-   | `olist_order_items_dataset.csv` | `order_items` |
-   | `olist_order_payments_dataset.csv` | `order_payments` |
-   | `olist_order_reviews_dataset.csv` | `order_reviews` |
-   | `olist_products_dataset.csv` | `products` |
-   | `olist_sellers_dataset.csv` | `sellers` |
-   | `olist_geolocation_dataset.csv` | `geolocation` |
-   | `product_category_name_translation.csv` | `categoria_traduccion` |
+| Person | Responsibility |
+|---|---|
+| Charlotte | Pipeline (SQL, ETL, grain validation, `main.py`) and Docker |
+| Manon | Dashboard (KPIs, charts, filters) |
+| Leandro | Role to be defined. |
 
-   Pueden hacerlo con el asistente de importación de MySQL Workbench o con este script de Python
-   (instalen antes `pandas`, `sqlalchemy` y `mysql-connector-python`):
+Tickets: [project board](https://github.com/orgs/IA-P1-BCN/projects/64). User stories are `[US]`, tasks are `Txx` (same number as the issue).
 
-   ```python
-   import pandas as pd
-   from sqlalchemy import create_engine
+## 3. Dataset
 
-   engine = create_engine("mysql+mysqlconnector://root:TU_PASSWORD@localhost/olist")
-   tablas = {
-       "olist_customers_dataset.csv": "customers",
-       "olist_orders_dataset.csv": "orders",
-       "olist_order_items_dataset.csv": "order_items",
-       "olist_order_payments_dataset.csv": "order_payments",
-       "olist_order_reviews_dataset.csv": "order_reviews",
-       "olist_products_dataset.csv": "products",
-       "olist_sellers_dataset.csv": "sellers",
-       "olist_geolocation_dataset.csv": "geolocation",
-       "product_category_name_translation.csv": "categoria_traduccion",
-   }
-   for archivo, tabla in tablas.items():
-       df = pd.read_csv(f"kaggle/{archivo}")
-       for c in df.columns:
-           if c.endswith(("_date", "_timestamp", "_at")):
-               df[c] = pd.to_datetime(df[c])  # las fechas llegan como texto
-       df.to_sql(tabla, engine, if_exists="replace", index=False, chunksize=10000)
-       print(tabla, len(df))
-   ```
+[Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce): 99,441 orders between 2016 and 2018 from a Brazilian marketplace. License CC BY-NC-SA 4.0 (non-commercial, attribution to Olist). The raw Kaggle files go in `kaggle/` and are **never committed**.
 
-4. Compruébenlo: `SELECT COUNT(*) FROM orders;` debe dar 99.441.
+MySQL tables (names are mandatory so both of us work the same way):
 
-> [!NOTE]
-> Licencia del dataset: CC BY-NC-SA 4.0 (uso no comercial, con atribución a Olist).
+| Table | Rows | One row is |
+|---|---:|---|
+| `customers` | 99,441 | a customer **per order** (`customer_id`); the real person is `customer_unique_id` |
+| `orders` | 99,441 | an order |
+| `order_items` | 112,650 | an item inside an order (price and freight) |
+| `order_payments` | 103,886 | a payment (an order can have several) |
+| `order_reviews` | 99,224 | a review |
+| `products` | 32,951 | a product |
+| `sellers` | 3,095 | a seller |
+| `geolocation` | 1,000,163 | a geographic point (many per zip code) |
+| `categoria_traduccion` | 71 | a category (Portuguese and English names) |
 
-## 📊 Análisis objetivo
+The CSV → table mapping and the loading script are in [`BRIEFING.md`](BRIEFING.md).
 
-- Comportamiento de clientes y patrones de compra
-- Distribución geográfica de ingresos (estados y ciudades de Brasil)
-- Tendencias temporales de pedidos, pagos y tiempos de entrega
-- Identificación de vendedores y categorías clave
+## 4. Grain
 
-## 🧭 Antes de programar: definan el grano y los KPIs
+The **grain** is what exactly **one row** of a table represents. Rule: before writing a query, complete the sentence *"each row of my result is one ___"*.
 
-### ¿Qué es el grano?
+> **The grain trap.** An order can have several items, several payments and several reviews. Joining `orders` with `order_items`, `order_payments` and `order_reviews` without aggregating first repeats each order, and revenue is inflated by about **26 %**. In an automated ETL the mistake repeats on **every run** and nobody notices. That is why the ETL validates the grain by itself ([section 7](#7-grain-validation)).
 
-El **grano** (*granularity*) es **qué representa exactamente una fila de una tabla**. Es el nivel de detalle.
+Our approach: aggregate items, payments and reviews **to the grain of the dataset before joining**.
 
-Imaginen una compra en el supermercado con 3 productos pagada con 2 tarjetas. Según cómo se registre, hay tablas distintas:
+## 5. Datasets and CSV contract
 
-| Si cada fila es… | Filas para esa compra | Grano |
-| :--- | ---: | :--- |
-| Una compra | 1 | un pedido |
-| Un producto del ticket | 3 | un artículo |
-| Un pago | 2 | un pago |
+We generate **3 CSV files** in `output/`, one SQL query each in `queries/`.
 
-Las tres son correctas, pero **no se pueden mezclar sin cuidado**. Si unen artículos con pagos, esa compra pasa a ser 3 × 2 = 6 filas y cada pago se cuenta varias veces.
+> This is the contract between the pipeline and the dashboard. A column renamed here must be announced to the other person.
 
-Regla de oro: antes de escribir una consulta, completen la frase *"cada fila de mi resultado es un/una ______"*.
+### 5.1 `pedidos.csv`: one row = one **order** (`order_id`)
+Main dataset: the 4 required KPIs and the time, geography and customers axes.
 
-### Lo que tienen que decidir
+| Column | Type | Description |
+|---|---|---|
+| `order_id` | string | Order id. **Unique key.** |
+| `customer_unique_id` | string | The real customer (not `customer_id`, which is per order) |
+| `customer_state` | string | Customer state (2 letters) |
+| `purchase_date` | date | Purchase date |
+| `purchase_year` | int | Year of purchase |
+| `purchase_month` | int | Month of purchase (1-12) |
+| `order_status` | string | Order status (delivered, canceled, ...) |
+| `payment_total` | float | Sum of all payments of the order (BRL), aggregated before joining |
+| `delivery_days` | int, nullable | Days from purchase to delivery; empty if not delivered |
+| `is_late` | int 0/1, nullable | 1 if delivered after the estimated date; empty if not delivered |
+| `review_score` | float, nullable | Average review score of the order |
 
-El primer trabajo del equipo no es código. Es decidir tres cosas y escribirlas en el README:
+No filter on `order_status`: all 99,441 orders are kept, so revenue can be checked against payments.
 
-1. **El grano de cada dataset** (por ejemplo "un pedido", "un vendedor").
-2. **Los KPIs** que quieren mostrar (por ejemplo facturación total, número de pedidos, ticket medio, % de entregas con retraso).
-3. **Una consulta SQL por dataset** que respete ese grano.
+### 5.2 `vendedores.csv`: one row = one **seller** (`seller_id`)
+Sellers axis.
 
-> [!WARNING]
-> **La trampa del grano.** Un pedido puede tener varios artículos, varios pagos y varias reseñas.
-> Si hacen `JOIN` de `orders` con `order_items`, `order_payments` y `order_reviews` sin agregar antes,
-> cada pedido se repite varias veces y la facturación se infla (en Olist, alrededor de un **26%**).
-> En un ETL automatizado ese error se repite en **cada ejecución** y nadie lo revisa.
-> Por eso el ETL tiene que **comprobar el grano solo** (ver checklist).
+| Column | Type | Description |
+|---|---|---|
+| `seller_id` | string | Seller id. **Unique key.** |
+| `seller_state` | string | Seller state |
+| `n_orders` | int | Distinct orders containing the seller's items |
+| `n_items` | int | Items sold |
+| `revenue` | float | Sum of item `price` (no freight) |
+| `avg_review_score` | float, nullable | Average score of the orders of this seller |
 
-## 🧰 Tecnologías
+### 5.3 `catalogo_productos.csv`: one row = one **sold item** (`order_id` + `order_item_id`)
+Categories axis. It contains year and state, so the dashboard filters apply.
 
-- **Python**
-- **Base de datos**: MySQL
-- **Librerías principales**:
-  - `pandas` - Manipulación y análisis de datos
-  - `sqlalchemy` + `mysql-connector-python` - Conexión a MySQL
-  - `python-dotenv` - Variables de entorno
-  - `streamlit` - Dashboard interactivo
-  - `plotly` - Gráficos
-- **Control de versiones**: Git y GitHub
+| Column | Type | Description |
+|---|---|---|
+| `order_id` | string | Order id. **Unique key with `order_item_id`.** |
+| `order_item_id` | int | Item number inside the order |
+| `category_en` | string | Product category in English (from `categoria_traduccion`) |
+| `seller_id` | string | Seller of the item |
+| `price` | float | Item price (BRL) |
+| `freight_value` | float | Shipping cost paid by the customer for the item |
+| `purchase_year` | int | Year of purchase |
+| `customer_state` | string | Customer state |
 
-## 👥 Equipos
+### 5.4 Things to remember
+- `vendedores.revenue` and the revenue of `catalogo_productos` are sums of item `price` (no freight, no vouchers). They **differ** from `payment_total` in `pedidos`. This is expected.
+- Customer analysis (new vs repeat customers, orders per customer) is computed in the dashboard by grouping `pedidos` by `customer_unique_id`.
+- *Open decision:* do the year/state filters apply to `vendedores`? If not, say so in the dashboard README.
 
-**Equipos de 3 o 4 personas.**
+## 6. KPIs
 
-## 📦 Condiciones de entrega
+**Required** (all computed from `pedidos`, so they stay consistent):
 
-- Repositorio en GitHub
-- Un **dashboard en Streamlit** con:
-  - **Mínimo 4 KPIs** arriba (los que definieron en el README)
-  - **Mínimo 4 gráficos** que cubran los 4 ejes del análisis (clientes, geografía, tiempo, vendedores/categorías)
-  - **Mínimo 2 filtros** interactivos (por ejemplo año y estado)
-- **Documentación completa**:
-  - README con instrucciones de instalación y uso
-  - Explicación del proceso de automatización
+| KPI | Calculation |
+|---|---|
+| Total revenue | sum of `payment_total` |
+| Number of orders | number of rows |
+| Average ticket | total revenue / number of orders |
+| % late deliveries | mean of `is_late` over delivered orders |
 
-## ⏳ Plazo de Entrega
+**Optional**
 
-**1 semana**
+| CSV | KPI | Calculation |
+|---|---|---|
+| `pedidos` | Average delivery time | mean of `delivery_days` |
+| `pedidos` | Average review score | mean of `review_score` |
+| `pedidos` | Unique customers | distinct `customer_unique_id` |
+| `pedidos` | % repeat customers | customers with 2+ orders / unique customers |
+| `pedidos` | % canceled orders | orders with `order_status = canceled` / all orders |
+| `pedidos` | Monthly revenue growth | revenue of the month / revenue of the previous month |
+| `vendedores` | Active sellers | number of rows |
+| `vendedores` | Average revenue per seller | mean of `revenue` |
+| `vendedores` | Top-10 sellers revenue share | revenue of the 10 best sellers / total seller revenue |
+| `catalogo_productos` | Revenue per category | sum of `price` by `category_en` |
+| `catalogo_productos` | Average item price | mean of `price` |
+| `catalogo_productos` | Freight share | sum of `freight_value` / sum of `price` |
+| `catalogo_productos` | Items per order | number of rows / distinct `order_id` |
 
-## 🏗️ Estructura del proyecto
+## 7. Grain validation
+
+The ETL runs these checks **on every execution** and stops with a clear message (no CSV written) if one fails:
+
+1. `order_id` is unique in `pedidos`.
+2. `seller_id` is unique in `vendedores`.
+3. (`order_id`, `order_item_id`) is unique in `catalogo_productos`.
+4. `SUM(payment_total)` in `pedidos` equals `SUM(payment_value)` in `order_payments`.
+
+## 8. Project structure
 
 ```
-proyecto-olist-automation/
-│
-├── main.py                    ⭐ Ejecuta el ETL (genera los CSV)
-│
-├── src/                       📦 Código fuente
+P4_Data_Automation/
+├── main.py                    Runs the ETL (generates the CSV files)
+├── src/
 │   ├── __init__.py
-│   ├── olist_ETL.py           (extracción, validación y transformación)
-│   └── config.py              (configuración desde .env)
-│
-├── queries/                   📜 Consultas SQL
-│   ├── clientes_actividad.sql
-│   ├── catalogo_productos.sql
+│   ├── olist_ETL.py           Extraction, validation and transformation
+│   └── config.py              Configuration read from .env
+├── queries/
+│   ├── pedidos.sql
 │   ├── vendedores.sql
-│   └── entregas_retrasos.sql
-│
-├── output/                    📂 CSV generados por el ETL
-│
-├── dashboard/                 📊 Visualización
-│   ├── app.py                 (dashboard Streamlit, lee output/*.csv)
-│   └── README.md              (guía del dashboard)
-│
-├── requirements.txt
-├── .env                       🔒 Credenciales (no se sube a Git)
-├── .env.example
-├── .gitignore
+│   └── catalogo_productos.sql
+├── output/                    CSV files generated by the ETL (git-ignored)
+├── dashboard/
+│   ├── app.py                 Streamlit dashboard (reads output/*.csv)
+│   └── README.md              Dashboard guide
+├── scripts/load_olist.py      Loads the Kaggle CSV files into MySQL   (planned)
+├── Dockerfile                                                         (planned)
+├── docker-compose.yml         db (MySQL), etl, dashboard              (planned)
+├── requirements.txt           Pinned versions                         (planned)
+├── .env.example               Copy to .env (never commit .env)
+├── BRIEFING.md                Original assignment
 └── README.md
 ```
 
-**Cómo se ejecuta:**
+## 9. Installation and usage
 
-```bash
-python main.py                      # genera los CSV en output/
-streamlit run dashboard/app.py      # abre el dashboard
-```
+> *To complete when Docker and the pipeline exist (tasks T11, T12, T20, T36).*
 
-**🔒 IMPORTANTE:** `.env` contiene credenciales y NO se sube a Git (va en `.gitignore`).
+1. Download the Olist dataset from Kaggle and unzip it into `kaggle/`.
+2. `cp .env.example .env` and fill in the values (`DB_HOST=db` inside Docker).
+3. Start MySQL and load the data: `docker compose up -d db`, then the loading script. Check: `SELECT COUNT(*) FROM orders;` returns 99,441.
+4. Generate the CSV files: `docker compose run etl`.
+5. Open the dashboard: `docker compose up dashboard` → http://localhost:8501.
 
-## ✅ Checklist de desarrollo
+Why Docker: both of us run the same versions of Python, the libraries and MySQL, with nothing to install locally.
 
-### Configuración inicial
+## 10. Automation process
 
-- [ ] Instalar y configurar MySQL con la base Olist
-- [ ] Crear entorno virtual e instalar dependencias
-- [ ] Configurar variables de entorno para la conexión
+> *To complete when the ETL exists (task T22).* Describe: `main.py` → read SQL from `queries/` → run it on MySQL → grain validation → write CSV to `output/` → the dashboard reads the CSV with `@st.cache_data`. Explain what happens when a check fails and how to refresh the dashboard after new data.
 
-### Pipeline de datos
+## 11. Team conventions
 
-- [ ] Implementar la conexión a la base de datos
-- [ ] Documentar el grano y los KPIs en el README
-- [ ] Una consulta SQL por dataset en `queries/`
-- [ ] **Validar el grano en cada ejecución** (por ejemplo: sin duplicados en la clave del grano y facturación total igual a la de pagos)
-- [ ] Exportar los CSV a `output/`
-- [ ] Script principal `main.py` con manejo de errores y mensajes claros
-
-### Dashboard
-
-- [ ] Cargar los CSV con pandas (con `@st.cache_data`)
-- [ ] KPIs principales con `st.metric`
-- [ ] Los 4 gráficos con Plotly
-- [ ] Los filtros en la barra lateral
-- [ ] Documentar cómo ejecutarlo
-
-### 🌟 Extras (opcionales)
-
-- [ ] Una tabla resumen que el usuario pueda ordenar y descargar
-- [ ] Un mapa de Brasil con la facturación por estado
-- [ ] Un botón para volver a ejecutar el ETL desde el dashboard
-
-## 🧪 Criterios de evaluación
-
-- Configurar y automatizar su entorno de trabajo
-- Gestionar equipos técnicos
-- Evaluar conjuntos de datos (el grano está definido, se respeta y se valida)
-- Desarrollar interfaces dinámicas
+- One branch per task (`feat/...`, `docs/...`), never commit directly to `main`.
+- Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`).
+- Pull requests include `Closes #<issue>` so the board moves the ticket automatically.
+- Secrets never go to Git: only `.env.example` is committed.
