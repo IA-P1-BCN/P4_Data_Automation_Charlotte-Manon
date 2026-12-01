@@ -10,3 +10,11 @@ The sidebar has two filters: **purchase year** and **customer state**. Leaving a
 
 - They apply to `pedidos.csv` (KPIs, customers, states and time charts) and `catalogo_productos.csv` (top sellers and categories charts), which both have `purchase_year` and `customer_state`.
 - They do **not** apply to `vendedores.csv`: a seller has no purchase year or customer state, so seller KPIs always cover all years and states.
+
+## Tests
+
+The KPI calculations (`kpis.py`) are covered by `tests/test_kpis.py`. `pytest` is in the `dev` dependency group, which the Docker image leaves out, so run them in a throwaway container from the project root:
+
+```bash
+docker compose run --rm -v .:/app -e UV_PROJECT_ENVIRONMENT=/tmp/venv dashboard uv run pytest
+```
