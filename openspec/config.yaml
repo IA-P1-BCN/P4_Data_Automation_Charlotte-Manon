@@ -9,6 +9,9 @@ context: |
   tasks.md mirrors the issue acceptance criteria (tick them on the issue only,
   not in tasks.md). Specs are grouped by user story (capability). Status lives
   on the GitHub board, never in OpenSpec.
+  Refinement: the generated requirement ("SHALL deliver Txx") is a draft. Rewrite
+  it into precise requirements and scenarios as the FIRST step of /opsx:apply for
+  each task, and replace the "Purpose: TBD" of a new capability when archiving.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
