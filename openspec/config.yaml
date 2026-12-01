@@ -1,0 +1,32 @@
+schema: spec-driven
+
+context: |
+  Language: en
+  All artifacts must be written in en.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Project: Olist ETL (MySQL -> Python -> 3 CSVs) + Streamlit dashboard, see README.md.
+  Convention: one change per GitHub task issue (T09-T36), named tNN-slug; its
+  tasks.md mirrors the issue acceptance criteria. Specs are grouped by user story
+  (capability). Status lives on the GitHub board, never in OpenSpec.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
