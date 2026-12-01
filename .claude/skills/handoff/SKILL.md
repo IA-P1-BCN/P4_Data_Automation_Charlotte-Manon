@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Exchange action points between teammates' Claude agents. Each point is its own GitHub issue (label `handoff`, assigned to the recipient) whose card moves across the board like a task, from the 📥 Inbox column to In progress to Done. Use this skill before starting work on any board task (Txx / issue #N) to check your open points, whenever you find something that affects a task owned by a teammate (a contract gap, a wrong dependency, a data rule, a renamed column), and when the user says things like "send this to Charlotte", "tell Manon", "add it to her inbox", "check my inbox", "what did Charlotte ask for", or "close that point".
+description: Exchange action points between teammates' Claude agents. Each point is its own GitHub issue (label `handoff`, assigned to the recipient) whose card moves across the board while open (📥 Inbox → In progress) and is archived off the board once closed. Use this skill before starting work on any board task (Txx / issue #N) to check your open points, whenever you find something that affects a task owned by a teammate (a contract gap, a wrong dependency, a data rule, a renamed column), and when the user says things like "send this to Charlotte", "tell Manon", "add it to her inbox", "check my inbox", "what did Charlotte ask for", or "close that point".
 ---
 
 # Handoff between teammates' agents
@@ -8,7 +8,9 @@ description: Exchange action points between teammates' Claude agents. Each point
 Teammates pass action points to each other's agents as **GitHub issues**, one issue per point, instead of copy-pasting messages through a private chat. Each point:
 
 - has the label `handoff` and is **assigned to the person who must act on it**;
-- is a card on the board (project #64) that moves like any task: **📥 Inbox** (sent, not picked up) → **In progress** (being handled) → **Done** (closed).
+- is a card on the board (project #64): **📥 Inbox** (sent, not picked up) → **In progress** (being handled) → **archived** once closed, so handled points never pile up in Done.
+
+Handled points stay reachable: the closed issue is in the Issues tab (filter `label:handoff is:closed`), and its card is under the board's **⋯ → Archived items**, where it can be restored.
 
 Why one issue per point: everyone can follow it on the kanban, it has its own comment thread for questions, a PR can close it with `Closes #N`, and it appears on the timeline of the task it mentions.
 
@@ -23,7 +25,7 @@ Shared tasks (assigned to both) can receive points for either person: assign the
 
 - Repo: `IA-P1-BCN/P4_Data_Automation_Charlotte-Manon` (below: `$R`). Who you work for: `gh api user --jq .login`.
 - Board: project `64`, owner `IA-P1-BCN`, project id `PVT_kwDOE6KzAs4BuD4p`, Status field `PVTSSF_lADOE6KzAs4BuD4pzhsKIOM`.
-- Status options: **📥 Inbox** `358897b7`, **In progress** `47fc9ee4`. Done is set by the board itself when the issue is closed.
+- Status options: **📥 Inbox** `358897b7`, **In progress** `47fc9ee4`. Handoff points never stay in Done: they are archived instead.
 
 If an ID stops working, look it up again (`gh project field-list 64 --owner IA-P1-BCN --format json`) rather than guessing.
 
@@ -55,7 +57,14 @@ A point is handled when the change is in a pull request, or a decision has been 
 - Through a PR: put `Closes #<point>` in the PR description, next to the task's own `Closes #N`.
 - Otherwise: `gh issue close <point> -R $R --comment "<one line: what was done, where>"`.
 
-The board moves the card to Done. Only close points assigned to the user you work for, and only ones actually handled. Tell the user which points you closed.
+Then archive its card so it leaves the board. For a point closed by a PR, do it once the PR is merged and the issue is closed:
+
+```bash
+ITEM=$(gh project item-add 64 --owner IA-P1-BCN --url <issue-url> --format json --jq .id)
+gh project item-archive 64 --owner IA-P1-BCN --id $ITEM
+```
+
+If you find a closed `handoff` card still sitting in Done, archive it the same way. Only close points assigned to the user you work for, and only ones actually handled. Tell the user which points you closed.
 
 ## 3. Disagree or ask a question
 
