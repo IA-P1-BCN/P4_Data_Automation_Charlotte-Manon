@@ -4,4 +4,4 @@ Project overview, grain, KPIs and the CSV contract are in `README.md`. The board
 
 ## Teammate handoff
 
-Before starting work on any board task (#N / Txx), use the `handoff` skill to check your own inbox issue for open points. When you find something that affects a teammate's task, propose an inbox item to the user with the same skill; never send one without their confirmation.
+Before starting work on any board task (#N / Txx), use the `handoff` skill to check the open points assigned to you (one issue per point, label `handoff`). When you find something that affects a teammate's task, propose a point (new `handoff` issue) to the user with the same skill; never send one without their confirmation.

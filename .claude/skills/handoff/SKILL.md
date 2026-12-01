@@ -1,102 +1,114 @@
 ---
 name: handoff
-description: Exchange action points between teammates' Claude agents through one GitHub "inbox" issue per person, with tickable checklist items. Use this skill before starting work on any board task (Txx / issue #N) to check your own inbox for open points, whenever you find something that affects a task owned by a teammate (a contract gap, a wrong dependency, a data rule, a renamed column), and when the user says things like "send this to Charlotte", "tell Manon", "add it to her inbox", "check my inbox", "what did Charlotte ask for", or "tick that point".
+description: Exchange action points between teammates' Claude agents. Each point is its own GitHub issue (label `handoff`, assigned to the recipient, sub-issue of their "📥 Inbox" issue, card in the board's 📥 Inbox column); closing it means it is handled. Use this skill before starting work on any board task (Txx / issue #N) to check your open points, whenever you find something that affects a task owned by a teammate (a contract gap, a wrong dependency, a data rule, a renamed column), and when the user says things like "send this to Charlotte", "tell Manon", "add it to her inbox", "check my inbox", "what did Charlotte ask for", or "close that point".
 ---
 
 # Handoff between teammates' agents
 
-Each teammate has one pinned GitHub issue that works as their **inbox**. Other people's agents write action points into it; the owner's agent reads it before working on a task, acts on the open points, and ticks them. This replaces copy-pasting messages through a private chat.
+Teammates pass action points to each other's agents as **GitHub issues**, one issue per point, instead of copy-pasting messages through a private chat. Each point:
 
-Why issues and not files in the repo: an issue is visible to everyone the moment it changes, needs no branch or merge, and renders `- [ ]` as real checkboxes with a progress counter.
+- has the label `handoff` and is **assigned to the person who must act on it**;
+- is a **sub-issue** of that person's inbox issue (`📥 Inbox: <Name>`), which only groups the points and shows progress;
+- is a card in the **📥 Inbox** column of the board (project #64);
+- is **closed** once handled; the board then moves it to Done by itself.
 
-## Team
+Why one issue per point: each is visible on the kanban, has its own comment thread for questions, can be closed by a PR with `Closes #N`, and appears on the timeline of the task it mentions.
 
-| Person | GitHub login | Owns |
-|---|---|---|
-| Manon | `ManonChab` | Dashboard (T23–T33) |
-| Charlotte | `Charlottedoulcet` | Pipeline and Docker (T11–T22) |
+## Team and IDs
 
-Shared tasks (assigned to both) can receive points in either inbox: write to the person the point is for.
+| Person | GitHub login | Inbox issue | Owns |
+|---|---|---|---|
+| Manon | `ManonChab` | #40 | Dashboard (T23–T33) |
+| Charlotte | `Charlottedoulcet` | #39 | Pipeline and Docker (T11–T22) |
 
-Repo: `IA-P1-BCN/P4_Data_Automation_Charlotte-Manon`. Find who you are working for with `gh api user --jq .login`.
+Shared tasks (assigned to both) can receive points for either person: assign the one the point is for.
 
-## Finding the inboxes
+- Repo: `IA-P1-BCN/P4_Data_Automation_Charlotte-Manon` (below: `$R`). Who you work for: `gh api user --jq .login`.
+- Board: project `64`, owner `IA-P1-BCN`, project id `PVT_kwDOE6KzAs4BuD4p`, Status field `PVTSSF_lADOE6KzAs4BuD4pzhsKIOM`, option **📥 Inbox** = `358897b7`.
 
-Inboxes are open issues with the label `handoff` and the title `📥 Inbox: <Name>`:
+If an ID stops working, look it up again (`gh project field-list 64 --owner IA-P1-BCN`) rather than guessing.
 
-```bash
-gh issue list -R IA-P1-BCN/P4_Data_Automation_Charlotte-Manon --label handoff --state open --json number,title
-```
-
-On the board (project #64), inboxes sit in their own Status column, **📥 Inbox**, never in Backlog/Ready/etc.: they are not tasks and are never closed. Do not move them.
-
-If an inbox is missing, propose creating it to the user (title `📥 Inbox: <Name>`, label `handoff`, body = the header below, then `gh issue pin`, then add it to project #64 with Status `📥 Inbox`). Do not create it without their OK: it is a visible change on the shared repo.
-
-Inbox body header:
-
-```markdown
-Action points for <Name>'s agent. Unticked = still to do. Ticked items are kept for history and ignored.
-Format and rules: `.claude/skills/handoff/SKILL.md`.
-
-## Points
-```
-
-## Item format
-
-One line per point, appended under `## Points`:
-
-```markdown
-- [ ] **#17 T17** – `category_en` is NULL for ~610 products; the contract says nothing. Suggest filling with the Portuguese name or 'unknown'. (from Manon, 2026-12-01)
-```
-
-- Start with the issue it concerns (`**#N Txx**`), or `**General**` if none. The reader filters on this, so get the number right.
-- Then: what is wrong or missing, and the suggested action. Write it so the other agent can act **without the conversation it came from**: name the file, column, ticket and numbers. Keep it to one or two sentences; link to a comment or README section if more context is needed.
-- End with `(from <Name>, <YYYY-MM-DD>)`.
-
-## 1. Check your inbox (before working on a task)
+## 1. Check your open points (before working on any task)
 
 When the user asks you to work on any board task, or says "check my inbox":
 
-1. Read your own inbox body (`gh issue view <inbox> --json body --jq .body`).
-2. Keep **every unticked** line, whatever task it concerns: a point about another task may be quicker to settle now, or may change the task you are starting. Ignore ticked lines.
-3. Show them to the user in one short list grouped by issue number, before starting the work, and mark the ones that concern the task at hand. Fold those into the work: they are requirements from a teammate, not optional notes. Let the user decide when to handle the others.
-4. If there is nothing open, say so in one line and carry on.
-
-## 2. Tick a point when it is handled
-
-A point is handled when the change is in a pull request, or a decision has been made and written down. Then edit that one line:
-
-```markdown
-- [x] **#17 T17** – … (from Manon, 2026-12-01) → done in PR #42: filled with 'unknown'
+```bash
+gh issue list -R $R --label handoff --assignee @me --state open --json number,title,body
 ```
 
-Tell the user which points you ticked. Only tick points in **your own** inbox, and only ones you actually handled.
+Ignore the `📥 Inbox:` parent issues themselves (they are never assigned and never closed).
+
+1. Show **every** open point to the user in one short list (number, title), whatever task it concerns: a point about another task may be quick to settle now, or may change the task you are starting. Mark the ones that concern the task at hand.
+2. Fold those into the work: they are requirements from a teammate, not optional notes. Let the user decide when to handle the others.
+3. If there is nothing open, say so in one line and carry on.
+
+## 2. Close a point when it is handled
+
+A point is handled when the change is in a pull request, or a decision has been made and written down.
+
+- Through a PR: put `Closes #<point>` in the PR description, next to the task's own `Closes #N`.
+- Otherwise: `gh issue close <point> -R $R --comment "<one line: what was done, where>"`.
+
+Only close points assigned to the user you work for, and only ones actually handled. Tell the user which points you closed.
 
 ## 3. Disagree or ask a question
 
-If a point looks wrong or unclear, do not tick it and do not silently skip it. Propose a reply to the user; once they confirm, append it to the **sender's** inbox:
+If a point looks wrong or unclear, do not close it and do not silently skip it. Draft a comment for the user; once they confirm, post it on the point and **reassign it to the sender** so it shows up in their open points:
 
-```markdown
-- [ ] **#17 T17** – Re your point of 2026-12-01: <question or counter-proposal>. (from Charlotte, 2026-12-02)
+```bash
+gh issue comment <point> -R $R --body-file <file>
+gh issue edit <point> -R $R --remove-assignee <you> --add-assignee <sender>
 ```
 
-and append ` ⏸ replied in Inbox: <Sender>` to the original line so it is not picked up as new work.
+The sender's agent answers in the same thread and assigns it back. The point stays where it is on the board.
 
 ## 4. Send a point to a teammate
 
 When, during any work, you find something that affects a task assigned to someone else (check the issue's assignees), or the user asks to send something:
 
-1. Draft the item(s) in the format above and show them to the user, saying which inbox they go to.
-2. **Wait for the user to confirm.** Nothing goes into a teammate's inbox without it: the user decides what their teammate is asked to do, and may want to reword or drop a point.
-3. Append the confirmed items to that inbox.
+1. Check that no open `handoff` issue already covers it (`gh issue list -R $R --label handoff --state open`).
+2. Draft the point(s) and show them to the user: title, body, and who it goes to.
+3. **Wait for the user to confirm.** Nothing is sent without it: the user decides what their teammate is asked to do, and may want to reword, merge or drop a point.
+4. Create it (steps below).
 
-Group related points and send them together rather than one at a time. Before sending, check the inbox for an unticked item that already covers the point, so it is not duplicated.
+One point = one thing to do. Several facets of the same problem go in one issue; unrelated problems get separate issues, so each can be closed on its own.
 
-## Editing an inbox safely
+### Title and body
 
-Two agents may edit the same issue body. To avoid overwriting someone else's change:
+Title: `#<task> T<xx> – <what to do, in a few words>`, or `General – …` if no task fits. Example: `#17 T17 – category_en: fill NULLs with Portuguese name or 'unknown'`.
 
-1. Fetch the body **right before** editing, not at the start of the session.
-2. Change only the lines you are adding or ticking; leave everything else byte-for-byte.
-3. Write it back from a UTF-8 file in the scratchpad: `gh issue edit <n> --body-file <file>`.
-4. Re-read the body and confirm your change is there and nothing else disappeared.
+Body (write it so the other agent can act **without the conversation it came from**: name the file, column, ticket and numbers):
+
+```markdown
+**Concerns:** #17 T17
+**From:** Manon, 2026-12-01
+
+`category_en` will be NULL for ~610 products with no category, plus 2 Portuguese categories missing from `categoria_traduccion`; the contract says nothing about it.
+
+**Suggested action:** `COALESCE(category_en, product_category_name, 'unknown')` and one line in README §5.5.
+```
+
+Writing `#17` in the body links the point on task #17's timeline, so anyone opening the task sees it.
+
+### Creating it
+
+Write the body to a UTF-8 file in the scratchpad, then:
+
+```bash
+# 1. the issue, assigned to the recipient
+URL=$(gh issue create -R $R --title "<title>" --label handoff --assignee <recipient-login> --body-file <file>)
+N=${URL##*/}
+# 2. make it a sub-issue of the recipient's inbox (#39 Charlotte, #40 Manon)
+CHILD_ID=$(gh api repos/$R/issues/$N --jq .id)
+gh api repos/$R/issues/<inbox>/sub_issues -X POST -F sub_issue_id=$CHILD_ID
+# 3. card in the 📥 Inbox column (item-add returns the item even if auto-add already added it)
+ITEM=$(gh project item-add 64 --owner IA-P1-BCN --url $URL --format json --jq .id)
+gh project item-edit --project-id PVT_kwDOE6KzAs4BuD4p --id $ITEM \
+  --field-id PVTSSF_lADOE6KzAs4BuD4pzhsKIOM --single-select-option-id 358897b7
+```
+
+Then give the user the issue link(s).
+
+## Inbox parents
+
+`📥 Inbox: <Name>` issues (#39, #40) stay open, unassigned, in the 📥 Inbox column; do not close, move or assign them. If one is missing, propose creating it to the user (title `📥 Inbox: <Name>`, label `handoff`, no assignee, pinned, Status 📥 Inbox) and do it only once they agree: it is a visible change on the shared repo.
