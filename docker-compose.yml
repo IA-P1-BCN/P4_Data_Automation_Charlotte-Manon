@@ -1,0 +1,43 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+    ports:
+      - "3307:3306" # host 3307 so it never clashes with a MySQL installed locally
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # On demand: `docker compose run --rm etl`
+  etl:
+    build: .
+    command: python main.py
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./output:/app/output
+      - ./queries:/app/queries
+      - ./src:/app/src
+      - ./main.py:/app/main.py
+      - ./kaggle:/app/kaggle:ro
+    profiles: ["tools"]
+
+  dashboard:
+    build: .
+    command: streamlit run dashboard/app.py --server.address 0.0.0.0 --server.port 8501
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./output:/app/output:ro
+      - ./dashboard:/app/dashboard
+
+volumes:
+  db_data:
