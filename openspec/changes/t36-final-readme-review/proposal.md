@@ -18,5 +18,5 @@ Merge both README parts, check grain/KPIs/automation sections and consistency wi
 
 - Issue: #36 (IA-P1-BCN/P4_Data_Automation_Charlotte-Manon) — the board status lives on the issue, not here
 - User story: #7
-- Depends on: #35, #7
+- Depends on: #35
 - Assignee: @Charlottedoulcet, @ManonChab

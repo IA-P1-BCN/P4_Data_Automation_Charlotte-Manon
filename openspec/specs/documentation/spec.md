@@ -1,7 +1,7 @@
 # documentation Specification
 
 ## Purpose
-TBD - created by archiving change t10-set-git-conventions-and-pr-template. Update Purpose after archive.
+Keep the documentation and team conventions complete so anyone can understand and run the project.
 
 ## Requirements
 

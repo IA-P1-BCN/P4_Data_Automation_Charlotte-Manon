@@ -1,7 +1,7 @@
 # csv-extraction Specification
 
 ## Purpose
-TBD - created by archiving change t09-agree-on-grain-kpis-and-csv-contract-rea. Update Purpose after archive.
+Extract the Olist data from MySQL and produce the three CSV files (pedidos, vendedores, catalogo_productos) following the contract.
 
 ## Requirements
 

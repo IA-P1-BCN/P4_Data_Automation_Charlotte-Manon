@@ -1,7 +1,7 @@
 # docker-environment Specification
 
 ## Purpose
-TBD - created by archiving change t11-docker-with-uv-pyproject-dockerfile-and. Update Purpose after archive.
+Run the whole project in Docker with identical versions for everyone, with dependencies managed by uv.
 
 ## Requirements
 

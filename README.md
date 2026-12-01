@@ -297,7 +297,8 @@ Add a library with `uv add <package>`, then commit `pyproject.toml` **and** `uv.
 
 ## 11. Team conventions
 
-- One branch per task (`feat/...`, `docs/...`), never commit directly to `main`.
+- One branch per task (`feat/...`, `docs/...`) created from `dev`; never commit directly to `dev` or `main`.
+- Every pull request targets `dev` and needs **one approval** from the other teammate before merging.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`).
 - Pull requests include `Closes #<issue>` so the board moves the ticket automatically.
 - Secrets never go to Git: only `.env.example` is committed.
