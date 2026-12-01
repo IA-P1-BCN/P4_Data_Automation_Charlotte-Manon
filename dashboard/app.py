@@ -1,5 +1,6 @@
 """Olist dashboard: reads the 3 contract CSVs from output/ (README section 5)."""
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
@@ -26,6 +27,7 @@ CSV_DTYPES = {
     },
 }
 DATE_COLUMNS = {"pedidos": ["purchase_date"]}
+FILTERABLE_DATASETS = ("pedidos", "catalogo_productos")
 
 ETL_COMMAND = "docker compose run --rm etl"
 MOCK_COMMAND = (
@@ -44,16 +46,26 @@ AXIS_SECTIONS = [
 def main() -> None:
     st.set_page_config(page_title="Olist dashboard", page_icon="📦", layout="wide")
     st.title("Olist marketplace dashboard")
+    datasets = load_datasets()
+    if is_mock_data(datasets["pedidos"]):
+        show_mock_banner()
+    filters = render_sidebar_filters(datasets["pedidos"])
+    filtered = apply_filters_to_datasets(datasets, filters)
+    st.caption(f"{len(filtered['pedidos']):,} orders shown")
+    if filtered["pedidos"].empty:
+        st.info("No order matches the selected years and states.")
+        st.stop()
+    render_kpis()
+    render_axis_sections()
+
+
+def load_datasets() -> dict[str, pd.DataFrame]:
+    """Load the 3 CSVs, or explain how to create them and stop the page."""
     missing = missing_csv_names()
     if missing:
         show_missing_data(missing)
         st.stop()
-    datasets = {name: load_csv(name, csv_path(name).stat().st_mtime) for name in CSV_DTYPES}
-    if is_mock_data(datasets["pedidos"]):
-        st.warning("**Mock data.** These figures are invented for development; "
-                   "they are replaced when the ETL writes the real CSVs.", icon="⚠️")
-    render_kpis()
-    render_axis_sections()
+    return {name: load_csv(name, csv_path(name).stat().st_mtime) for name in CSV_DTYPES}
 
 
 def csv_path(name: str) -> Path:
@@ -72,6 +84,51 @@ def load_csv(name: str, modified_time: float) -> pd.DataFrame:
 
 def is_mock_data(pedidos: pd.DataFrame) -> bool:
     return pedidos["order_id"].str.startswith("mock-").any()
+
+
+def show_mock_banner() -> None:
+    st.warning("**Mock data.** These figures are invented for development; "
+               "they are replaced when the ETL writes the real CSVs.", icon="⚠️")
+
+
+@dataclass(frozen=True)
+class Filters:
+    """Selected years and states; an empty list means no restriction."""
+
+    years: list[int]
+    states: list[str]
+
+
+def render_sidebar_filters(pedidos: pd.DataFrame) -> Filters:
+    st.sidebar.header("Filters")
+    years = st.sidebar.multiselect(
+        "Purchase year", sorted(pedidos["purchase_year"].dropna().astype(int).unique()),
+        placeholder="All years", key="year_filter",
+    )
+    states = st.sidebar.multiselect(
+        "Customer state", sorted(pedidos["customer_state"].dropna().unique()),
+        placeholder="All states", key="state_filter",
+    )
+    st.sidebar.caption("Filters apply to orders and sold items. "
+                       "Seller KPIs cover all years and states (no year or state per seller).")
+    return Filters(years=years, states=states)
+
+
+def apply_filters_to_datasets(datasets: dict[str, pd.DataFrame], filters: Filters) -> dict[str, pd.DataFrame]:
+    """Filter the datasets that have year and state; vendedores is kept whole (README 5.4)."""
+    return {
+        name: apply_filters(dataset, filters) if name in FILTERABLE_DATASETS else dataset
+        for name, dataset in datasets.items()
+    }
+
+
+def apply_filters(dataset: pd.DataFrame, filters: Filters) -> pd.DataFrame:
+    keep = pd.Series(True, index=dataset.index)
+    if filters.years:
+        keep &= dataset["purchase_year"].isin(filters.years)
+    if filters.states:
+        keep &= dataset["customer_state"].isin(filters.states)
+    return dataset[keep]
 
 
 def show_missing_data(missing: list[str]) -> None:
@@ -94,4 +151,5 @@ def render_axis_sections() -> None:
         st.caption(f"Chart arrives with {task}.")
 
 
-main()
+if __name__ == "__main__":
+    main()
