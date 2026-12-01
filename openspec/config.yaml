@@ -6,8 +6,9 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
   Project: Olist ETL (MySQL -> Python -> 3 CSVs) + Streamlit dashboard, see README.md.
   Convention: one change per GitHub task issue (T09-T36), named tNN-slug; its
-  tasks.md mirrors the issue acceptance criteria. Specs are grouped by user story
-  (capability). Status lives on the GitHub board, never in OpenSpec.
+  tasks.md mirrors the issue acceptance criteria (tick them on the issue only,
+  not in tasks.md). Specs are grouped by user story (capability). Status lives
+  on the GitHub board, never in OpenSpec.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
