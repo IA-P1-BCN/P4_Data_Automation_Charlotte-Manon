@@ -6,7 +6,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from charts import customer_segments, customer_segments_figure, customer_segments_table
+from charts import (customer_segments, customer_segments_figure, customer_segments_table, revenue_by_state,
+                    state_revenue_figure, state_revenue_table)
 from kpis import Kpi, customer_and_service_kpis, required_kpis
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
@@ -39,7 +40,6 @@ MOCK_COMMAND = (
 )
 
 PLACEHOLDER_SECTIONS = [
-    ("Revenue by state", "T28"),
     ("Orders and revenue over time", "T29"),
     ("Top sellers and categories", "T30"),
 ]
@@ -59,6 +59,7 @@ def main() -> None:
         st.stop()
     render_kpis(filtered["pedidos"])
     render_customer_section(filtered["pedidos"])
+    render_state_revenue_section(filtered["pedidos"])
     render_placeholder_sections()
 
 
@@ -160,6 +161,14 @@ def render_customer_section(pedidos: pd.DataFrame) -> None:
     st.plotly_chart(customer_segments_figure(segments, theme=st.context.theme.type or "light"))
     with st.expander("See the figures"):
         st.dataframe(customer_segments_table(segments))
+
+
+def render_state_revenue_section(pedidos: pd.DataFrame) -> None:
+    st.subheader("Revenue by state")
+    states = revenue_by_state(pedidos)
+    st.plotly_chart(state_revenue_figure(states, theme=st.context.theme.type or "light"))
+    with st.expander("See the figures"):
+        st.dataframe(state_revenue_table(states))
 
 
 def render_placeholder_sections() -> None:
