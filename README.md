@@ -193,10 +193,12 @@ P4_Data_Automation/
 ├── dashboard/
 │   ├── app.py                 Streamlit dashboard (reads output/*.csv)
 │   └── README.md              Dashboard guide
-├── scripts/load_olist.py      Loads the Kaggle CSV files into MySQL   (planned)
-├── Dockerfile                                                         (planned)
-├── docker-compose.yml         db (MySQL), etl, dashboard              (planned)
-├── requirements.txt           Pinned versions                         (planned)
+├── scripts/load_olist.py      Loads the Kaggle CSV files into MySQL   (planned, T12)
+├── Dockerfile                 One image for the ETL and the dashboard
+├── docker-compose.yml         Services: db (MySQL), etl, dashboard
+├── .dockerignore              Files kept out of the Docker image
+├── pyproject.toml             Dependencies (managed with uv)
+├── uv.lock                    Exact pinned versions (commit it)
 ├── .env.example               Copy to .env (never commit .env)
 ├── BRIEFING.md                Original assignment
 └── README.md
@@ -204,15 +206,83 @@ P4_Data_Automation/
 
 ## 9. Installation and usage
 
-> *To complete when Docker and the pipeline exist (tasks T11, T12, T20, T36).*
+### Why Docker and uv
+Everyone runs the **same versions** of Python, the libraries and MySQL, and nothing is installed on your machine except Docker. Dependencies are managed with [uv](https://docs.astral.sh/uv/) (not pip): `pyproject.toml` lists them and `uv.lock` pins the exact versions.
 
-1. Download the Olist dataset from Kaggle and unzip it into `kaggle/`.
-2. `cp .env.example .env` and fill in the values (`DB_HOST=db` inside Docker).
-3. Start MySQL and load the data: `docker compose up -d db`, then the loading script. Check: `SELECT COUNT(*) FROM orders;` returns 99,441.
-4. Generate the CSV files: `docker compose run etl`.
-5. Open the dashboard: `docker compose up dashboard` → http://localhost:8501.
+MySQL runs **inside a container**: you do not install it. Each person has **their own local database**; nothing is shared.
 
-Why Docker: both of us run the same versions of Python, the libraries and MySQL, with nothing to install locally.
+### Prerequisites
+- Git
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), **installed and running** (check with `docker info`)
+
+### Step by step
+
+**1. Clone the repository and go to `dev`**
+```bash
+git clone https://github.com/IA-P1-BCN/P4_Data_Automation_Charlotte-Manon.git
+cd P4_Data_Automation_Charlotte-Manon
+git switch dev
+```
+
+**2. Create your `.env`**
+```bash
+cp .env.example .env
+```
+Open `.env` and choose a simple `DB_PASSWORD`. This is the password MySQL will be created with; you pick it, you do not retrieve it from anywhere. `.env` is git-ignored: **never commit it** (only `.env.example` is committed).
+
+| Variable | Value | Meaning |
+|---|---|---|
+| `DB_HOST` | `db` | Name of the MySQL service (valid when the code runs inside Docker) |
+| `DB_PORT` | `3306` | MySQL port inside Docker |
+| `DB_USER` | `root` | |
+| `DB_PASSWORD` | your choice | Set at the **first** creation of the database |
+| `DB_NAME` | `olist` | Database created automatically |
+
+**3. Build the image** (installs the libraries from `uv.lock`)
+```bash
+docker compose build dashboard
+```
+
+**4. Start MySQL**
+```bash
+docker compose up -d db
+docker compose ps
+```
+Wait until `db` shows `healthy` (10 to 20 seconds). To check the connection:
+```bash
+docker compose exec db mysql -uroot -p
+```
+Enter your `DB_PASSWORD`, then `SHOW DATABASES;` must list `olist`. Leave with `exit`. MySQL is also reachable from your machine (MySQL Workbench, etc.) on `localhost:3307`.
+
+**5. Load the Olist data** *(available with task T12)*
+1. Download the dataset from Kaggle and unzip it into `kaggle/` (git-ignored).
+2. Run the loading script (see `scripts/load_olist.py` once it exists).
+3. Check: `SELECT COUNT(*) FROM orders;` returns 99,441.
+
+**6. Generate the CSV files** *(available with task T20)*
+```bash
+docker compose run --rm etl
+```
+
+**7. Open the dashboard**
+```bash
+docker compose up dashboard
+```
+Then open http://localhost:8501 (the page is empty until the dashboard is written). Stop with `Ctrl+C`.
+
+**8. Stop everything**
+```bash
+docker compose down        # stops the containers, keeps the database
+docker compose down -v     # also DELETES the database (data loaded in MySQL is lost)
+```
+
+### Troubleshooting
+- **`ERROR 1045 Access denied for user 'root'`**: MySQL keeps the password it was **first created** with, stored in a Docker volume. Changing `DB_PASSWORD` afterwards has no effect. Either use the old password, or recreate the database with `docker compose down -v` (it erases the data, so you must reload Olist).
+- **Port 8501 or 3307 already in use**: stop the other program, or change the left-hand port in `docker-compose.yml`.
+- **Running Python directly on your machine** (outside Docker, with `uv sync` then `uv run ...`): set `DB_HOST=localhost` and `DB_PORT=3307` in `.env`.
+
+### Working with dependencies
+Add a library with `uv add <package>`, then commit `pyproject.toml` **and** `uv.lock` together. Rebuild the image with `docker compose build`.
 
 ## 10. Automation process
 
