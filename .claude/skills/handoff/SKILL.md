@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Exchange action points between teammates' Claude agents through one GitHub "inbox" issue per person, with tickable checklist items. Use this skill before starting work on any board task (Txx / issue #N) to check your own inbox for open points about it, whenever you find something that affects a task owned by a teammate (a contract gap, a wrong dependency, a data rule, a renamed column), and when the user says things like "send this to Charlotte", "tell Manon", "add it to her inbox", "check my inbox", "what did Charlotte ask for", or "tick that point".
+description: Exchange action points between teammates' Claude agents through one GitHub "inbox" issue per person, with tickable checklist items. Use this skill before starting work on any board task (Txx / issue #N) to check your own inbox for open points, whenever you find something that affects a task owned by a teammate (a contract gap, a wrong dependency, a data rule, a renamed column), and when the user says things like "send this to Charlotte", "tell Manon", "add it to her inbox", "check my inbox", "what did Charlotte ask for", or "tick that point".
 ---
 
 # Handoff between teammates' agents
@@ -28,7 +28,9 @@ Inboxes are open issues with the label `handoff` and the title `📥 Inbox: <Nam
 gh issue list -R IA-P1-BCN/P4_Data_Automation_Charlotte-Manon --label handoff --state open --json number,title
 ```
 
-If an inbox is missing, propose creating it to the user (title `📥 Inbox: <Name>`, label `handoff`, body = the header below, then `gh issue pin`). Do not create it without their OK: it is a visible change on the shared repo.
+On the board (project #64), inboxes sit in their own Status column, **📥 Inbox**, never in Backlog/Ready/etc.: they are not tasks and are never closed. Do not move them.
+
+If an inbox is missing, propose creating it to the user (title `📥 Inbox: <Name>`, label `handoff`, body = the header below, then `gh issue pin`, then add it to project #64 with Status `📥 Inbox`). Do not create it without their OK: it is a visible change on the shared repo.
 
 Inbox body header:
 
@@ -53,14 +55,12 @@ One line per point, appended under `## Points`:
 
 ## 1. Check your inbox (before working on a task)
 
-When the user asks you to work on a board task #N:
+When the user asks you to work on any board task, or says "check my inbox":
 
 1. Read your own inbox body (`gh issue view <inbox> --json body --jq .body`).
-2. Keep the **unticked** lines that mention `#N`, plus `**General**` lines. Ignore ticked lines.
-3. Show them to the user in one short list before starting, and fold them into the work: they are requirements from a teammate, not optional notes.
+2. Keep **every unticked** line, whatever task it concerns: a point about another task may be quicker to settle now, or may change the task you are starting. Ignore ticked lines.
+3. Show them to the user in one short list grouped by issue number, before starting the work, and mark the ones that concern the task at hand. Fold those into the work: they are requirements from a teammate, not optional notes. Let the user decide when to handle the others.
 4. If there is nothing open, say so in one line and carry on.
-
-When the user just says "check my inbox", list every unticked item grouped by issue number.
 
 ## 2. Tick a point when it is handled
 
