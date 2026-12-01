@@ -50,7 +50,7 @@ One command extracts and validates data from a MySQL database (Olist marketplace
 |---|---|
 | Charlotte | Pipeline (SQL, ETL, grain validation, `main.py`) and Docker |
 | Manon | Dashboard (KPIs, charts, filters) |
-| Leandro | Role to be defined. No tasks assigned for now: his availability is not confirmed yet |
+| Leandro | Role to be defined. |
 
 Tickets: [project board](https://github.com/orgs/IA-P1-BCN/projects/64). User stories are `[US]`, tasks are `Txx` (same number as the issue).
 
