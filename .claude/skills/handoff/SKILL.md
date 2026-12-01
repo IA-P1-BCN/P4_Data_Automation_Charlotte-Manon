@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Exchange action points between teammates' Claude agents. Each point is its own GitHub issue (label `handoff`, assigned to the recipient, sub-issue of their "📥 Inbox" issue, card in the board's 📥 Inbox column); closing it means it is handled. Use this skill before starting work on any board task (Txx / issue #N) to check your open points, whenever you find something that affects a task owned by a teammate (a contract gap, a wrong dependency, a data rule, a renamed column), and when the user says things like "send this to Charlotte", "tell Manon", "add it to her inbox", "check my inbox", "what did Charlotte ask for", or "close that point".
+description: Exchange action points between teammates' Claude agents. Each point is its own GitHub issue (label `handoff`, assigned to the recipient) whose card moves across the board like a task, from the 📥 Inbox column to In progress to Done. Use this skill before starting work on any board task (Txx / issue #N) to check your open points, whenever you find something that affects a task owned by a teammate (a contract gap, a wrong dependency, a data rule, a renamed column), and when the user says things like "send this to Charlotte", "tell Manon", "add it to her inbox", "check my inbox", "what did Charlotte ask for", or "close that point".
 ---
 
 # Handoff between teammates' agents
@@ -8,25 +8,32 @@ description: Exchange action points between teammates' Claude agents. Each point
 Teammates pass action points to each other's agents as **GitHub issues**, one issue per point, instead of copy-pasting messages through a private chat. Each point:
 
 - has the label `handoff` and is **assigned to the person who must act on it**;
-- is a **sub-issue** of that person's inbox issue (`📥 Inbox: <Name>`), which only groups the points and shows progress;
-- is a card in the **📥 Inbox** column of the board (project #64);
-- is **closed** once handled; the board then moves it to Done by itself.
+- is a card on the board (project #64) that moves like any task: **📥 Inbox** (sent, not picked up) → **In progress** (being handled) → **Done** (closed).
 
-Why one issue per point: each is visible on the kanban, has its own comment thread for questions, can be closed by a PR with `Closes #N`, and appears on the timeline of the task it mentions.
+Why one issue per point: everyone can follow it on the kanban, it has its own comment thread for questions, a PR can close it with `Closes #N`, and it appears on the timeline of the task it mentions.
 
 ## Team and IDs
 
-| Person | GitHub login | Inbox issue | Owns |
-|---|---|---|---|
-| Manon | `ManonChab` | #40 | Dashboard (T23–T33) |
-| Charlotte | `Charlottedoulcet` | #39 | Pipeline and Docker (T11–T22) |
+| Person | GitHub login | Owns |
+|---|---|---|
+| Manon | `ManonChab` | Dashboard (T23–T33) |
+| Charlotte | `Charlottedoulcet` | Pipeline and Docker (T11–T22) |
 
 Shared tasks (assigned to both) can receive points for either person: assign the one the point is for.
 
 - Repo: `IA-P1-BCN/P4_Data_Automation_Charlotte-Manon` (below: `$R`). Who you work for: `gh api user --jq .login`.
-- Board: project `64`, owner `IA-P1-BCN`, project id `PVT_kwDOE6KzAs4BuD4p`, Status field `PVTSSF_lADOE6KzAs4BuD4pzhsKIOM`, option **📥 Inbox** = `358897b7`.
+- Board: project `64`, owner `IA-P1-BCN`, project id `PVT_kwDOE6KzAs4BuD4p`, Status field `PVTSSF_lADOE6KzAs4BuD4pzhsKIOM`.
+- Status options: **📥 Inbox** `358897b7`, **In progress** `47fc9ee4`. Done is set by the board itself when the issue is closed.
 
-If an ID stops working, look it up again (`gh project field-list 64 --owner IA-P1-BCN`) rather than guessing.
+If an ID stops working, look it up again (`gh project field-list 64 --owner IA-P1-BCN --format json`) rather than guessing.
+
+Setting a status (used below):
+
+```bash
+ITEM=$(gh project item-add 64 --owner IA-P1-BCN --url <issue-url> --format json --jq .id)   # returns the existing card if already on the board
+gh project item-edit --project-id PVT_kwDOE6KzAs4BuD4p --id $ITEM \
+  --field-id PVTSSF_lADOE6KzAs4BuD4pzhsKIOM --single-select-option-id <option-id>
+```
 
 ## 1. Check your open points (before working on any task)
 
@@ -36,11 +43,10 @@ When the user asks you to work on any board task, or says "check my inbox":
 gh issue list -R $R --label handoff --assignee @me --state open --json number,title,body
 ```
 
-Ignore the `📥 Inbox:` parent issues themselves (they are never assigned and never closed).
-
 1. Show **every** open point to the user in one short list (number, title), whatever task it concerns: a point about another task may be quick to settle now, or may change the task you are starting. Mark the ones that concern the task at hand.
 2. Fold those into the work: they are requirements from a teammate, not optional notes. Let the user decide when to handle the others.
-3. If there is nothing open, say so in one line and carry on.
+3. When you start handling a point, move its card to **In progress**, so the sender sees it was picked up.
+4. If there is nothing open, say so in one line and carry on.
 
 ## 2. Close a point when it is handled
 
@@ -49,7 +55,7 @@ A point is handled when the change is in a pull request, or a decision has been 
 - Through a PR: put `Closes #<point>` in the PR description, next to the task's own `Closes #N`.
 - Otherwise: `gh issue close <point> -R $R --comment "<one line: what was done, where>"`.
 
-Only close points assigned to the user you work for, and only ones actually handled. Tell the user which points you closed.
+The board moves the card to Done. Only close points assigned to the user you work for, and only ones actually handled. Tell the user which points you closed.
 
 ## 3. Disagree or ask a question
 
@@ -60,7 +66,7 @@ gh issue comment <point> -R $R --body-file <file>
 gh issue edit <point> -R $R --remove-assignee <you> --add-assignee <sender>
 ```
 
-The sender's agent answers in the same thread and assigns it back. The point stays where it is on the board.
+Move the card back to **📥 Inbox**: it is waiting for the sender now. The sender's agent answers in the same thread and assigns it back.
 
 ## 4. Send a point to a teammate
 
@@ -69,7 +75,7 @@ When, during any work, you find something that affects a task assigned to someon
 1. Check that no open `handoff` issue already covers it (`gh issue list -R $R --label handoff --state open`).
 2. Draft the point(s) and show them to the user: title, body, and who it goes to.
 3. **Wait for the user to confirm.** Nothing is sent without it: the user decides what their teammate is asked to do, and may want to reword, merge or drop a point.
-4. Create it (steps below).
+4. Create it (below) and give the user the issue link(s).
 
 One point = one thing to do. Several facets of the same problem go in one issue; unrelated problems get separate issues, so each can be closed on its own.
 
@@ -92,23 +98,10 @@ Writing `#17` in the body links the point on task #17's timeline, so anyone open
 
 ### Creating it
 
-Write the body to a UTF-8 file in the scratchpad, then:
+Write the body to a UTF-8 file in the scratchpad, then create the issue and put its card in **📥 Inbox** (option `358897b7`, with the status commands above):
 
 ```bash
-# 1. the issue, assigned to the recipient
 URL=$(gh issue create -R $R --title "<title>" --label handoff --assignee <recipient-login> --body-file <file>)
-N=${URL##*/}
-# 2. make it a sub-issue of the recipient's inbox (#39 Charlotte, #40 Manon)
-CHILD_ID=$(gh api repos/$R/issues/$N --jq .id)
-gh api repos/$R/issues/<inbox>/sub_issues -X POST -F sub_issue_id=$CHILD_ID
-# 3. card in the 📥 Inbox column (item-add returns the item even if auto-add already added it)
-ITEM=$(gh project item-add 64 --owner IA-P1-BCN --url $URL --format json --jq .id)
-gh project item-edit --project-id PVT_kwDOE6KzAs4BuD4p --id $ITEM \
-  --field-id PVTSSF_lADOE6KzAs4BuD4pzhsKIOM --single-select-option-id 358897b7
 ```
 
-Then give the user the issue link(s).
-
-## Inbox parents
-
-`📥 Inbox: <Name>` issues (#39, #40) stay open, unassigned, in the 📥 Inbox column; do not close, move or assign them. If one is missing, propose creating it to the user (title `📥 Inbox: <Name>`, label `handoff`, no assignee, pinned, Status 📥 Inbox) and do it only once they agree: it is a visible change on the shared repo.
+The board's auto-add puts new issues in its default column, so always set 📥 Inbox explicitly.
