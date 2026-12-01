@@ -136,7 +136,14 @@ Categories axis. It contains year and state, so the dashboard filters apply.
 ### 5.4 Things to remember
 - `vendedores.revenue` and the revenue of `catalogo_productos` are sums of item `price` (no freight, no vouchers). They **differ** from `payment_total` in `pedidos`. This is expected.
 - Customer analysis (new vs repeat customers, orders per customer) is computed in the dashboard by grouping `pedidos` by `customer_unique_id`.
-- *Open decision:* do the year/state filters apply to `vendedores`? If not, say so in the dashboard README.
+- **Filters and `vendedores`:** `vendedores` has no year or customer state column, so the dashboard filters do not apply to it. The top-sellers chart is built from `catalogo_productos` grouped by `seller_id` (it has `purchase_year` and `customer_state`). `vendedores` only feeds seller KPIs, which ignore the filters; the dashboard README says so.
+
+### 5.5 Null and missing-value rules
+- `pedidos.payment_total` is **0** (never NULL) for an order with no payment row.
+- `pedidos.review_score` and `vendedores.avg_review_score` are NULL when there is no review (we do not invent a score).
+- `pedidos.delivery_days` and `pedidos.is_late` are NULL when the order is not delivered.
+- `catalogo_productos.category_en` is never NULL: English name, else Portuguese name, else `'unknown'` (some products have no category and 2 categories have no translation).
+- `vendedores.avg_review_score` counts each (seller, order) pair once: one score per order first, then the mean over distinct (seller, order) pairs. Joining reviews straight to items would repeat orders (same grain trap as section 4).
 
 ## 6. KPIs
 
