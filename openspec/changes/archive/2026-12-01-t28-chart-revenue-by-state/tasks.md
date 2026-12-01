@@ -2,5 +2,5 @@
 
 > Mirror of the acceptance criteria of issue #28. Tick them on the issue, not here.
 
-- [ ] 1.1 Plotly chart sorted by revenue
-- [ ] 1.2 Reacts to the year filter
+- [x] 1.1 Plotly chart sorted by revenue
+- [x] 1.2 Reacts to the year filter
