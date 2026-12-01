@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from charts import customer_segments, customer_segments_figure, customer_segments_table
 from kpis import Kpi, customer_and_service_kpis, required_kpis
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
@@ -37,8 +38,7 @@ MOCK_COMMAND = (
     "python dashboard/mock_data.py"
 )
 
-AXIS_SECTIONS = [
-    ("Customers and purchase patterns", "T27"),
+PLACEHOLDER_SECTIONS = [
     ("Revenue by state", "T28"),
     ("Orders and revenue over time", "T29"),
     ("Top sellers and categories", "T30"),
@@ -58,7 +58,8 @@ def main() -> None:
         st.info("No order matches the selected years and states.")
         st.stop()
     render_kpis(filtered["pedidos"])
-    render_axis_sections()
+    render_customer_section(filtered["pedidos"])
+    render_placeholder_sections()
 
 
 def load_datasets() -> dict[str, pd.DataFrame]:
@@ -153,8 +154,16 @@ def render_kpi_row(kpis: list[Kpi]) -> None:
         column.metric(kpi.label, kpi.value, help=kpi.help)
 
 
-def render_axis_sections() -> None:
-    for title, task in AXIS_SECTIONS:
+def render_customer_section(pedidos: pd.DataFrame) -> None:
+    st.subheader("Customers and purchase patterns")
+    segments = customer_segments(pedidos)
+    st.plotly_chart(customer_segments_figure(segments, theme=st.context.theme.type or "light"))
+    with st.expander("See the figures"):
+        st.dataframe(customer_segments_table(segments))
+
+
+def render_placeholder_sections() -> None:
+    for title, task in PLACEHOLDER_SECTIONS:
         st.subheader(title)
         st.caption(f"Chart arrives with {task}.")
 
