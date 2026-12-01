@@ -6,6 +6,9 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from charts import (customer_segments, customer_segments_figure, customer_segments_table, hidden_months_caption,
+                    monthly_trend, monthly_trend_figure, monthly_trend_table, revenue_by_state, state_revenue_figure,
+                    state_revenue_table, trim_sparse_edges)
 from kpis import Kpi, customer_and_service_kpis, required_kpis
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
@@ -37,10 +40,7 @@ MOCK_COMMAND = (
     "python dashboard/mock_data.py"
 )
 
-AXIS_SECTIONS = [
-    ("Customers and purchase patterns", "T27"),
-    ("Revenue by state", "T28"),
-    ("Orders and revenue over time", "T29"),
+PLACEHOLDER_SECTIONS = [
     ("Top sellers and categories", "T30"),
 ]
 
@@ -58,7 +58,10 @@ def main() -> None:
         st.info("No order matches the selected years and states.")
         st.stop()
     render_kpis(filtered["pedidos"])
-    render_axis_sections()
+    render_customer_section(filtered["pedidos"])
+    render_state_revenue_section(filtered["pedidos"])
+    render_monthly_trend_section(filtered["pedidos"])
+    render_placeholder_sections()
 
 
 def load_datasets() -> dict[str, pd.DataFrame]:
@@ -153,8 +156,35 @@ def render_kpi_row(kpis: list[Kpi]) -> None:
         column.metric(kpi.label, kpi.value, help=kpi.help)
 
 
-def render_axis_sections() -> None:
-    for title, task in AXIS_SECTIONS:
+def render_customer_section(pedidos: pd.DataFrame) -> None:
+    st.subheader("Customers and purchase patterns")
+    segments = customer_segments(pedidos)
+    st.plotly_chart(customer_segments_figure(segments, theme=st.context.theme.type or "light"))
+    with st.expander("See the figures"):
+        st.dataframe(customer_segments_table(segments))
+
+
+def render_state_revenue_section(pedidos: pd.DataFrame) -> None:
+    st.subheader("Revenue by state")
+    states = revenue_by_state(pedidos)
+    st.plotly_chart(state_revenue_figure(states, theme=st.context.theme.type or "light"))
+    with st.expander("See the figures"):
+        st.dataframe(state_revenue_table(states))
+
+
+def render_monthly_trend_section(pedidos: pd.DataFrame) -> None:
+    st.subheader("Orders and revenue over time")
+    monthly, hidden = trim_sparse_edges(monthly_trend(pedidos))
+    st.plotly_chart(monthly_trend_figure(monthly, theme=st.context.theme.type or "light"))
+    caption = hidden_months_caption(hidden)
+    if caption:
+        st.caption(caption)
+    with st.expander("See the figures"):
+        st.dataframe(monthly_trend_table(monthly))
+
+
+def render_placeholder_sections() -> None:
+    for title, task in PLACEHOLDER_SECTIONS:
         st.subheader(title)
         st.caption(f"Chart arrives with {task}.")
 

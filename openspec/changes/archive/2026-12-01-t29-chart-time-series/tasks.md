@@ -2,5 +2,5 @@
 
 > Mirror of the acceptance criteria of issue #29. Tick them on the issue, not here.
 
-- [ ] 1.1 Plotly line chart by month
-- [ ] 1.2 Reacts to the state filter
+- [x] 1.1 Plotly line chart by month
+- [x] 1.2 Reacts to the state filter
