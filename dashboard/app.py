@@ -6,6 +6,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from kpis import Kpi, customer_and_service_kpis, required_kpis
+
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
 
 # Contract types (README section 5). Nullable integers use pandas "Int64".
@@ -55,7 +57,7 @@ def main() -> None:
     if filtered["pedidos"].empty:
         st.info("No order matches the selected years and states.")
         st.stop()
-    render_kpis()
+    render_kpis(filtered["pedidos"])
     render_axis_sections()
 
 
@@ -140,9 +142,15 @@ def show_missing_data(missing: list[str]) -> None:
     st.code(MOCK_COMMAND, language="bash")
 
 
-def render_kpis() -> None:
+def render_kpis(pedidos: pd.DataFrame) -> None:
     st.subheader("Key figures")
-    st.caption("KPIs arrive with T26.")
+    render_kpi_row(required_kpis(pedidos))
+    render_kpi_row(customer_and_service_kpis(pedidos))
+
+
+def render_kpi_row(kpis: list[Kpi]) -> None:
+    for column, kpi in zip(st.columns(len(kpis)), kpis):
+        column.metric(kpi.label, kpi.value, help=kpi.help)
 
 
 def render_axis_sections() -> None:
