@@ -1,0 +1,83 @@
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, text
+
+from load_olist import db_url
+
+load_dotenv()
+
+SQL = (Path(__file__).parent.parent / "queries" / "pedidos.sql").read_text()
+
+CONTRACT_COLUMNS = [
+    "order_id",
+    "customer_unique_id",
+    "customer_state",
+    "purchase_date",
+    "purchase_year",
+    "purchase_month",
+    "order_status",
+    "payment_total",
+    "delivery_days",
+    "is_late",
+    "review_score",
+]
+
+
+@pytest.fixture(scope="module")
+def engine():
+    try:
+        eng = create_engine(db_url())
+        with eng.connect() as conn:
+            conn.execute(text("SELECT 1 FROM orders LIMIT 1"))
+    except Exception as exc:  # no env vars, no DB, tables not loaded yet
+        pytest.skip(f"MySQL with the Olist tables is not available: {exc}")
+    return eng
+
+
+@pytest.fixture(scope="module")
+def pedidos(engine):
+    return pd.read_sql(text(SQL), engine)
+
+
+def scalar(engine, query):
+    with engine.connect() as conn:
+        return conn.execute(text(query)).scalar()
+
+
+def test_pedidos_returns_one_row_per_order(engine, pedidos):
+    assert len(pedidos) == scalar(engine, "SELECT COUNT(*) FROM orders") == 99441
+
+
+def test_pedidos_order_id_is_unique(pedidos):
+    assert pedidos["order_id"].is_unique
+
+
+def test_pedidos_revenue_matches_payments(engine, pedidos):
+    expected = scalar(engine, "SELECT SUM(payment_value) FROM order_payments")
+    assert pedidos["payment_total"].sum() == pytest.approx(float(expected), abs=0.01)
+
+
+def test_pedidos_payment_total_is_zero_without_payment(engine, pedidos):
+    no_payment = scalar(
+        engine,
+        "SELECT COUNT(*) FROM orders o "
+        "WHERE NOT EXISTS (SELECT 1 FROM order_payments p WHERE p.order_id = o.order_id)",
+    )
+    assert pedidos["payment_total"].notna().all()
+    assert (pedidos["payment_total"] == 0).sum() >= no_payment
+
+
+def test_pedidos_review_score_is_null_without_review(engine, pedidos):
+    no_review = scalar(
+        engine,
+        "SELECT COUNT(*) FROM orders o "
+        "WHERE NOT EXISTS (SELECT 1 FROM order_reviews r WHERE r.order_id = o.order_id)",
+    )
+    assert pedidos["review_score"].isna().sum() == no_review
+
+
+def test_pedidos_columns_match_contract(pedidos):
+    assert list(pedidos.columns) == CONTRACT_COLUMNS
