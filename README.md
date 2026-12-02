@@ -126,7 +126,7 @@ Categories axis. It contains year and state, so the dashboard filters apply.
 |---|---|---|
 | `order_id` | string | Order id. **Unique key with `order_item_id`.** |
 | `order_item_id` | int | Item number inside the order |
-| `category_en` | string | Product category in English (from `categoria_traduccion`) |
+| `category_en` | string | Product category in English (from `categoria_traduccion`; else the Portuguese name, else `unknown`, see 5.5) |
 | `seller_id` | string | Seller of the item |
 | `price` | float | Item price (BRL) |
 | `freight_value` | float | Shipping cost paid by the customer for the item |
