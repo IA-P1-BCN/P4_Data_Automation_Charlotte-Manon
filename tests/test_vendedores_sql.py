@@ -2,7 +2,6 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-import numpy as np
 from sqlalchemy import create_engine
 
 from src.config import get_db_url
