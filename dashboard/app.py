@@ -1,5 +1,6 @@
 """Olist dashboard: reads the 3 contract CSVs from output/ (README section 5)."""
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from charts import (
     monthly_trend_table,
     ranking_table,
     revenue_by_state,
+    state_map_figure,
     state_revenue_figure,
     state_revenue_table,
     top_categories,
@@ -28,6 +30,7 @@ from kpis import Kpi, customer_and_service_kpis, required_kpis, seller_kpis
 from tables import state_summary, to_csv_bytes
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
+GEOJSON_PATH = Path(__file__).resolve().parent / "assets" / "brazil_states.geojson"
 
 # Contract types (README section 5). Nullable integers use pandas "Int64".
 CSV_DTYPES = {
@@ -101,6 +104,12 @@ def missing_csv_names() -> list[str]:
 def load_csv(name: str, modified_time: float) -> pd.DataFrame:
     """Read one contract CSV. `modified_time` is part of the cache key, so a rewritten file is re-read."""
     return pd.read_csv(csv_path(name), dtype=CSV_DTYPES[name], parse_dates=DATE_COLUMNS.get(name, False))
+
+
+@st.cache_resource
+def load_brazil_geojson() -> dict:
+    """State borders of Brazil (feature id = state code), read once."""
+    return json.loads(GEOJSON_PATH.read_text(encoding="utf-8"))
 
 
 def is_mock_data(pedidos: pd.DataFrame) -> bool:
@@ -186,6 +195,7 @@ def render_state_revenue_section(pedidos: pd.DataFrame) -> None:
     st.plotly_chart(state_revenue_figure(states, theme=st.context.theme.type or "light"))
     with st.expander("See the figures"):
         st.dataframe(state_revenue_table(states))
+    st.plotly_chart(state_map_figure(states, load_brazil_geojson(), theme=st.context.theme.type or "light"))
 
 
 def render_monthly_trend_section(pedidos: pd.DataFrame) -> None:

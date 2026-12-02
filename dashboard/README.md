@@ -50,6 +50,10 @@ Each chart has a "See the figures" expander with the numbers behind it, and its 
 | Top sellers | The 10 sellers with the most revenue (sum of item `price`). | `catalogo_productos` |
 | Top categories | The 10 categories with the most revenue; items without a category count as `unknown`. | `catalogo_productos` |
 
+### Map of Brazil
+
+Under the revenue-by-state bars, a map colours each state by revenue (darker = more). With a state filter, the unselected states stay grey. Borders: `dashboard/assets/brazil_states.geojson` (state outlines from [click_that_hood](https://github.com/codeforamerica/click_that_hood), MIT licence, file `public/data/brazil-states.geojson`; we kept only the state code and name and rounded the coordinates to 2 decimals), so the map works offline.
+
 ### Summary table and downloads
 
 "Summary by state" lists, per customer state of the selection, orders, revenue, average ticket, late deliveries, delivery time and review score. Click a column header to sort. Two buttons download CSVs that follow the filters: the table as shown, and the filtered orders row by row. The orders file has every column of `pedidos.csv`, including the pseudonymous `customer_unique_id` (the Olist customer id, not a name or an address).

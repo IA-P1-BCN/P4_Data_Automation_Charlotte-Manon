@@ -193,6 +193,47 @@ def state_revenue_table(states: pd.DataFrame) -> pd.DataFrame:
     }, index=pd.Index(states.index, name="Code"))
 
 
+# Map of revenue by state (T33): the sequential scale runs from a pale tint to the accent of each theme.
+MAP_SCALES = {
+    "light": ["#dbeafc", "#257de0"],
+    "dark": ["#24456b", "#338ced"],
+}
+
+
+MAP_SUBTITLE = "Darker means more revenue; grey states have no order in this selection"
+
+
+def state_map_figure(states: pd.DataFrame, geojson: dict, theme: str = "light") -> go.Figure:
+    """Choropleth of the revenue by state; states without any order in the selection stay in the context grey."""
+    colors = colors_for(EMPHASIS_COLORS, theme)
+    all_codes = [feature["id"] for feature in geojson["features"]]
+    top_name, top_share = states["name"].iloc[0], states["share"].iloc[0]
+    headline = f"{top_name} is the biggest market, with {format_percent(top_share)} of revenue"
+    figure = go.Figure([
+        go.Choropleth(
+            geojson=geojson, locations=all_codes, z=[0] * len(all_codes), hoverinfo="skip", showscale=False,
+            colorscale=[[0, colors["context"]], [1, colors["context"]]], marker_line_color="white",
+            marker_line_width=0.5,
+        ),
+        go.Choropleth(
+            geojson=geojson, locations=list(states.index), z=states["revenue"],
+            colorscale=MAP_SCALES.get(theme, MAP_SCALES["light"]),
+            marker_line_color="white", marker_line_width=0.5,
+            colorbar={"title": {"text": "Revenue (R$)"}, "tickprefix": "R$ ", "tickformat": "~s"},
+            customdata=list(zip(states["name"], states["revenue"].map(format_amount),
+                                states["share"].map(format_percent), states["orders"].map(format_count))),
+            hovertemplate=("<b>%{customdata[0]} (%{location})</b><br>Revenue: %{customdata[1]}"
+                           "<br>Share: %{customdata[2]}<br>Orders: %{customdata[3]}<extra></extra>"),
+        ),
+    ])
+    figure.update_layout(
+        title={"text": headline, "subtitle": {"text": MAP_SUBTITLE}},
+        showlegend=False, height=520, margin={"t": 90, "b": 10},
+    )
+    figure.update_geos(fitbounds="locations", visible=False, bgcolor="rgba(0,0,0,0)")
+    return figure
+
+
 # --- Time axis (T29) ---------------------------------------------------------------------------------
 
 SPARSE_EDGE_SHARE = 0.05  # edge months below this share of the busiest month's orders are hidden
