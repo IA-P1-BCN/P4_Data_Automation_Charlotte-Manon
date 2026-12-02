@@ -191,7 +191,7 @@ SHALL NOT apply to it (README section 5.4).
 - **THEN** it states that `vendedores` only feeds the seller KPIs, which ignore the filters
 
 ### Requirement: extract runs a query file and returns a DataFrame
-`src/olist_ETL.py` SHALL expose `extract(name, engine)`, which reads `queries/<name>.sql` and returns the result of that query as a pandas DataFrame. The SQLAlchemy `engine` is a parameter, so the module holds no credential.
+`src/olist_ETL.py` SHALL expose `extract(name, engine, queries_dir=QUERIES_DIR)`, which reads `<queries_dir>/<name>.sql` and returns the result of that query as a pandas DataFrame. `queries_dir` is optional and defaults to the project `queries/` folder; tests pass another folder. The SQLAlchemy `engine` is a parameter, so the module holds no credential.
 
 #### Scenario: Query file to DataFrame
 - **WHEN** `extract("pedidos", engine)` is called on the loaded Olist database
