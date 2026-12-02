@@ -30,3 +30,9 @@ def test_missing_variables_are_all_named_in_the_error(env):
     env.delenv("DB_PASSWORD")
     with pytest.raises(ValueError, match="DB_HOST.*DB_PASSWORD"):
         get_db_url()
+
+
+def test_non_numeric_port_error_names_the_variable(env):
+    env.setenv("DB_PORT", "abc")
+    with pytest.raises(ValueError, match="DB_PORT"):
+        get_db_url()

@@ -1,6 +1,6 @@
 import pandas as pd
 
-from load_olist import TABLES, convert_dates, db_url
+from load_olist import TABLES, convert_dates
 
 
 def test_tables_mapping_has_the_9_mandatory_tables():
@@ -24,16 +24,3 @@ def test_convert_dates_converts_date_columns_only():
     assert pd.api.types.is_datetime64_any_dtype(out["order_purchase_timestamp"])
     assert pd.api.types.is_datetime64_any_dtype(out["shipping_limit_date"])
     assert not pd.api.types.is_datetime64_any_dtype(out["order_id"])
-
-
-def test_db_url_reads_the_environment(monkeypatch):
-    monkeypatch.setenv("DB_HOST", "db")
-    monkeypatch.setenv("DB_PORT", "3306")
-    monkeypatch.setenv("DB_USER", "root")
-    monkeypatch.setenv("DB_PASSWORD", "p@ss/word")
-    monkeypatch.setenv("DB_NAME", "olist")
-
-    url = db_url()
-
-    assert (url.host, url.port, url.username, url.database) == ("db", 3306, "root", "olist")
-    assert url.password == "p@ss/word"

@@ -54,7 +54,7 @@ Each run SHALL replace the 9 tables (drop and recreate), so a second run gives t
 - **THEN** `SELECT COUNT(*) FROM orders;` still returns 99441
 
 ### Requirement: The script runs inside Docker
-The `etl` service SHALL mount `scripts/` and `kaggle/` (read-only) so that `docker compose run --rm etl python scripts/load_olist.py` loads the data with `DB_HOST=db`. The README documents this command.
+The `etl` service SHALL mount `scripts/` and `kaggle/` (read-only) so that `docker compose run --rm etl python -m scripts.load_olist` loads the data with `DB_HOST=db`. The README documents this command.
 
 #### Scenario: Load from the etl container
 - **WHEN** `db` is healthy and the Kaggle files are in `kaggle/`

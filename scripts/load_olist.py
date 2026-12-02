@@ -1,10 +1,9 @@
-import os
 from pathlib import Path
 
 import pandas as pd
-from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy.engine import URL
+
+from src.config import get_db_url
 
 # kaggle/ sits at the project root (git-ignored, mounted read-only in Docker)
 KAGGLE_DIR = Path(__file__).resolve().parent.parent / "kaggle"
@@ -22,18 +21,6 @@ TABLES = {
 }
 
 
-def db_url() -> URL:
-    # URL.create escapes special characters in the password (an f-string would not)
-    return URL.create(
-        "mysql+mysqlconnector",
-        username=os.environ["DB_USER"],
-        password=os.environ["DB_PASSWORD"],
-        host=os.environ["DB_HOST"],
-        port=int(os.environ["DB_PORT"]),
-        database=os.environ["DB_NAME"],
-    )
-
-
 def convert_dates(df: pd.DataFrame) -> pd.DataFrame:
     # CSV dates arrive as text; without this MySQL would store them as TEXT
     for col in df.columns:
@@ -43,8 +30,7 @@ def convert_dates(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
-    load_dotenv()
-    engine = create_engine(db_url())
+    engine = create_engine(get_db_url())
     for csv_name, table in TABLES.items():
         df = convert_dates(pd.read_csv(KAGGLE_DIR / csv_name))
         # replace = drop and recreate the table, so the script can be re-run safely
