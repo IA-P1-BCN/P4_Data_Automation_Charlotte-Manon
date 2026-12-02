@@ -6,7 +6,7 @@ Pure functions with no Streamlit, so they can be tested on their own.
 import pandas as pd
 import plotly.graph_objects as go
 
-from kpis import format_brl, format_percent
+from kpis import SPARSE_EDGE_SHARE, format_brl, format_percent
 
 # dataviz reference categorical slots 1 (blue) and 2 (orange), validated for each theme (see T27 design.md).
 SERIES_COLORS = {
@@ -236,7 +236,6 @@ def state_map_figure(states: pd.DataFrame, geojson: dict, theme: str = "light") 
 
 # --- Time axis (T29) ---------------------------------------------------------------------------------
 
-SPARSE_EDGE_SHARE = 0.05  # edge months below this share of the busiest month's orders are hidden
 STABLE_TICKET_CHANGE = 0.05  # within this change, growth is attributed to the number of orders
 SURFACE_COLORS = {"light": "#ffffff", "dark": "#0e1117"}  # Streamlit's page background, for the marker ring
 

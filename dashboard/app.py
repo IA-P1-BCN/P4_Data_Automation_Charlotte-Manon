@@ -26,7 +26,16 @@ from charts import (
     top_sellers_figure,
     trim_sparse_edges,
 )
-from kpis import Kpi, customer_and_service_kpis, required_kpis, seller_kpis
+from kpis import (
+    Kpi,
+    YearComparison,
+    comparison_note,
+    customer_and_service_kpis,
+    headline,
+    required_kpis,
+    seller_kpis,
+    year_comparison,
+)
 from tables import state_summary, to_csv_bytes
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
@@ -70,11 +79,14 @@ def main() -> None:
         show_mock_banner()
     filters = render_sidebar_filters(datasets["pedidos"])
     filtered = apply_filters_to_datasets(datasets, filters)
-    st.caption(f"{len(filtered['pedidos']):,} orders shown")
     if filtered["pedidos"].empty:
+        st.caption("0 orders shown")
         st.info("No order matches the selected years and states.")
         st.stop()
-    render_kpis(filtered["pedidos"])
+    comparison = previous_year_comparison(datasets["pedidos"], filters)
+    render_headline(filtered["pedidos"], comparison)
+    st.caption(f"{len(filtered['pedidos']):,} orders shown")
+    render_kpis(filtered["pedidos"], comparison)
     render_customer_section(filtered["pedidos"])
     render_state_revenue_section(filtered["pedidos"])
     render_monthly_trend_section(filtered["pedidos"])
@@ -170,15 +182,36 @@ def show_missing_data(missing: list[str]) -> None:
     st.code(MOCK_COMMAND, language="bash")
 
 
-def render_kpis(pedidos: pd.DataFrame) -> None:
+def previous_year_comparison(pedidos: pd.DataFrame, filters: Filters) -> YearComparison | None:
+    """The selected year against the previous one: the state filter applies, the year filter is the comparison."""
+    same_states = apply_filters(pedidos, Filters(years=[], states=filters.states))
+    return year_comparison(same_states, filters.years)
+
+
+def render_headline(pedidos: pd.DataFrame, comparison: YearComparison | None) -> None:
+    sentence = headline(pedidos, comparison)
+    if sentence:
+        st.markdown(f"### {sentence}")
+
+
+def render_kpis(pedidos: pd.DataFrame, comparison: YearComparison | None) -> None:
     st.subheader("Key figures")
-    render_kpi_row(required_kpis(pedidos))
-    render_kpi_row(customer_and_service_kpis(pedidos))
+    note = comparison_note(comparison)
+    if note:
+        st.caption(note)
+    render_kpi_row(required_kpis(pedidos, comparison, with_trend=True))
+    render_kpi_row(customer_and_service_kpis(pedidos, comparison, with_trend=True))
 
 
 def render_kpi_row(kpis: list[Kpi]) -> None:
+    """One bordered card per KPI; the trend, delta and delta colour are only passed when the KPI has them."""
     for column, kpi in zip(st.columns(len(kpis)), kpis):
-        column.metric(kpi.label, kpi.value, help=kpi.help)
+        card = {"border": True, "help": kpi.help}
+        if kpi.trend:
+            card.update(chart_data=list(kpi.trend), chart_type="area")
+        if kpi.delta:
+            card.update(delta=kpi.delta, delta_color=kpi.delta_color)
+        column.metric(kpi.label, kpi.value, **card)
 
 
 def render_customer_section(pedidos: pd.DataFrame) -> None:
