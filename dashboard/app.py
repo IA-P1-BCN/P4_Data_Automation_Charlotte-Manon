@@ -6,10 +6,24 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from charts import (customer_segments, customer_segments_figure, customer_segments_table, hidden_months_caption,
-                    monthly_trend, monthly_trend_figure, monthly_trend_table, ranking_table, revenue_by_state,
-                    state_revenue_figure, state_revenue_table, top_categories, top_categories_figure, top_sellers,
-                    top_sellers_figure, trim_sparse_edges)
+from charts import (
+    customer_segments,
+    customer_segments_figure,
+    customer_segments_table,
+    hidden_months_caption,
+    monthly_trend,
+    monthly_trend_figure,
+    monthly_trend_table,
+    ranking_table,
+    revenue_by_state,
+    state_revenue_figure,
+    state_revenue_table,
+    top_categories,
+    top_categories_figure,
+    top_sellers,
+    top_sellers_figure,
+    trim_sparse_edges,
+)
 from kpis import Kpi, customer_and_service_kpis, required_kpis, seller_kpis
 from tables import state_summary, to_csv_bytes
 

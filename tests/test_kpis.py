@@ -25,7 +25,8 @@ def pedidos() -> pd.DataFrame:
     return make_pedidos([
         {"customer_unique_id": "A", "payment_total": 100.00, "delivery_days": 10, "is_late": 0, "review_score": 5.0},
         {"customer_unique_id": "A", "payment_total": 200.25, "delivery_days": 20, "is_late": 1, "review_score": 3.0},
-        {"customer_unique_id": "B", "payment_total": 50.00, "delivery_days": pd.NA, "is_late": pd.NA, "review_score": None},
+        {"customer_unique_id": "B", "payment_total": 50.00, "delivery_days": pd.NA, "is_late": pd.NA,
+         "review_score": None},
         {"customer_unique_id": "C", "payment_total": 1000.00, "delivery_days": 6, "is_late": 0, "review_score": 4.0},
     ])
 

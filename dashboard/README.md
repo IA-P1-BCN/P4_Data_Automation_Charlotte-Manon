@@ -52,7 +52,7 @@ Each chart has a "See the figures" expander with the numbers behind it, and its 
 
 ### Summary table and downloads
 
-"Summary by state" lists, per customer state of the selection, orders, revenue, average ticket, late deliveries, delivery time and review score. Click a column header to sort. Two buttons download CSVs that follow the filters: the table as shown, and the filtered orders row by row.
+"Summary by state" lists, per customer state of the selection, orders, revenue, average ticket, late deliveries, delivery time and review score. Click a column header to sort. Two buttons download CSVs that follow the filters: the table as shown, and the filtered orders row by row. The orders file has every column of `pedidos.csv`, including the pseudonymous `customer_unique_id` (the Olist customer id, not a name or an address).
 
 ## Filters
 
@@ -73,4 +73,10 @@ The KPI calculations (`kpis.py`), the chart preparation (`charts.py`) and the su
 
 ```bash
 docker compose run --rm -v .:/app -e UV_PROJECT_ENVIRONMENT=/tmp/venv dashboard uv run pytest
+```
+
+Lint (import order and line length 120, configured in `pyproject.toml`):
+
+```bash
+docker compose run --rm -v .:/app dashboard uv tool run ruff check dashboard tests src main.py
 ```
