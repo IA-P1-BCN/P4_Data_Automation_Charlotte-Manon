@@ -100,7 +100,7 @@ The result SHALL have, in this order, the columns of README section 5.1: `order_
 - **THEN** its `review_score` is NULL
 
 ### Requirement: delivery fields are NULL when not delivered
-`delivery_days` SHALL be the number of days from purchase to customer delivery, and `is_late` SHALL be 1 if the delivery is after the estimated date and 0 otherwise. Both SHALL be NULL when the order has no delivery date.
+`delivery_days` SHALL be the number of days from purchase to customer delivery, and `is_late` SHALL be 1 if the delivery date is after the estimated date (compared as dates, not timestamps, so a delivery on the estimated day is on time) and 0 otherwise. Both SHALL be NULL when the order has no delivery date.
 
 #### Scenario: Order not delivered
 - **WHEN** an order has no `order_delivered_customer_date`
