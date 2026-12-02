@@ -18,7 +18,7 @@ line-length = 120
 select = ["E", "F", "I"]  # pycodestyle errors (incl. line length), pyflakes, import order
 
 [tool.ruff.lint.isort]
-known-first-party = ["charts", "kpis", "tables", "mock_data"]
+known-first-party = ["charts", "kpis", "tables", "mock_data", "load_olist"]
 
 [tool.pytest.ini_options]
 pythonpath = ["dashboard", "scripts"]
