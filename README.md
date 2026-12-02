@@ -200,7 +200,7 @@ P4_Data_Automation/
 ├── dashboard/
 │   ├── app.py                 Streamlit dashboard (reads output/*.csv)
 │   └── README.md              Dashboard guide
-├── scripts/load_olist.py      Loads the Kaggle CSV files into MySQL   (planned, T12)
+├── scripts/load_olist.py      Loads the Kaggle CSV files into MySQL
 ├── Dockerfile                 One image for the ETL and the dashboard
 ├── docker-compose.yml         Services: db (MySQL), etl, dashboard
 ├── .dockerignore              Files kept out of the Docker image
@@ -261,9 +261,12 @@ docker compose exec db mysql -uroot -p
 ```
 Enter your `DB_PASSWORD`, then `SHOW DATABASES;` must list `olist`. Leave with `exit`. MySQL is also reachable from your machine (MySQL Workbench, etc.) on `localhost:3307`.
 
-**5. Load the Olist data** *(available with task T12)*
-1. Download the dataset from Kaggle and unzip it into `kaggle/` (git-ignored).
-2. Run the loading script (see `scripts/load_olist.py` once it exists).
+**5. Load the Olist data**
+1. Download the dataset from Kaggle and unzip it into `kaggle/` (git-ignored). The 9 CSV files must sit directly in `kaggle/`, not in a subfolder.
+2. Run the loading script (about 1 to 2 minutes; it drops and recreates the 9 tables, so it is safe to re-run, but any index or key added by hand to these tables is lost: add them in a script or a `queries/` file you can replay):
+   ```bash
+   docker compose run --rm etl python scripts/load_olist.py
+   ```
 3. Check: `SELECT COUNT(*) FROM orders;` returns 99,441.
 
 **6. Generate the CSV files** *(available with task T20)*

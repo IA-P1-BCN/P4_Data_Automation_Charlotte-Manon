@@ -15,3 +15,54 @@ The project SHALL deliver T09 (issue #9): Agree on grain, KPIs and CSV contract 
 - AND Column list and types written for each CSV
 - AND Validation checks listed
 - AND Both agree
+
+### Requirement: The 9 Olist CSV files are loaded into MySQL
+`scripts/load_olist.py` SHALL read the 9 Kaggle CSV files from the git-ignored `kaggle/` folder and load each one into the MySQL table named in the README (section 3): `customers`, `orders`, `order_items`, `order_payments`, `order_reviews`, `products`, `sellers`, `geolocation` and `categoria_traduccion`. It prints each table name with its number of rows.
+
+#### Scenario: Tables and row counts
+- **WHEN** the script has run on the Kaggle files
+- **THEN** the 9 tables exist with the exact names above, and `SELECT COUNT(*) FROM orders;` returns 99441
+- **AND** the other tables hold the row counts of the README table (112,650 items, 103,886 payments, 99,224 reviews, 32,951 products, 3,095 sellers, 1,000,163 geolocation points, 71 categories, 99,441 customers)
+
+#### Scenario: Missing CSV file
+- **WHEN** one of the 9 files is not in `kaggle/`
+- **THEN** the script stops with a file-not-found error that names the path
+
+### Requirement: Date columns are converted to dates
+The script SHALL convert every column whose name ends with `_date`, `_timestamp` or `_at` from text to a date-time before writing it, so MySQL stores a date type and not text. Other columns are left unchanged.
+
+#### Scenario: Date and non-date columns
+- **WHEN** a table contains `order_purchase_timestamp` and `order_id`
+- **THEN** `order_purchase_timestamp` is a date-time column and `order_id` stays text
+
+### Requirement: The connection is read from the environment
+The script SHALL build the MySQL connection from `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` and `DB_NAME` (read from `.env` or from the container environment), with no credential written in the code. A password containing special characters SHALL work.
+
+#### Scenario: Password with special characters
+- **WHEN** `DB_PASSWORD` is `p@ss/word`
+- **THEN** the connection URL keeps that exact password
+
+#### Scenario: Missing variable
+- **WHEN** one of the `DB_*` variables is not set
+- **THEN** the script stops with an error that names the missing variable
+
+### Requirement: The script can be re-run
+Each run SHALL replace the 9 tables (drop and recreate), so a second run gives the same data and no duplicate rows. Any index or key added by hand to these tables is lost by a re-run, and the README says so.
+
+#### Scenario: Second run
+- **WHEN** the script is run twice
+- **THEN** `SELECT COUNT(*) FROM orders;` still returns 99441
+
+### Requirement: The script runs inside Docker
+The `etl` service SHALL mount `scripts/` and `kaggle/` (read-only) so that `docker compose run --rm etl python scripts/load_olist.py` loads the data with `DB_HOST=db`. The README documents this command.
+
+#### Scenario: Load from the etl container
+- **WHEN** `db` is healthy and the Kaggle files are in `kaggle/`
+- **THEN** the command above loads the 9 tables into the Docker MySQL
+
+### Requirement: Kaggle files are never committed
+The `kaggle/` folder SHALL stay in `.gitignore`: the raw Olist files are neither committed nor part of a pull request (CC BY-NC-SA 4.0 dataset).
+
+#### Scenario: Git status after loading
+- **WHEN** the Kaggle files are in `kaggle/`
+- **THEN** `git status` does not list them
