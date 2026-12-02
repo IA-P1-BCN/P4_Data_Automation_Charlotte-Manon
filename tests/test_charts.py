@@ -7,7 +7,7 @@ from charts import (ONE_TIME, REPEAT, customer_headline, customer_segments, cust
                     customer_segments_table, growth_headline, hidden_months_caption, monthly_trend,
                     monthly_trend_figure, monthly_trend_table, revenue_by_state, state_revenue_figure,
                     state_revenue_headline, state_revenue_table, trim_sparse_edges)
-from charts import (ranking_table, top_categories, top_categories_figure, top_sellers, top_sellers_figure)
+from charts import (state_map_figure, ranking_table, top_categories, top_categories_figure, top_sellers, top_sellers_figure)
 
 
 def make_pedidos(orders: list[tuple[str, float]]) -> pd.DataFrame:
@@ -287,3 +287,38 @@ def test_category_labels_are_readable_and_table_follows_the_bars(catalogo):
     assert top_categories_figure(categories).data[0].y == ("bed bath table",)
     table = ranking_table(top_sellers(catalogo), "Seller")
     assert table.loc["S1"].tolist() == ["R$ 600", "60.0 %", "2"]
+
+
+# --- T33: map of Brazil ---
+
+
+@pytest.fixture
+def mini_geojson() -> dict:
+    square = {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]}
+    return {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "id": code, "properties": {}, "geometry": square} for code in ("SP", "RJ", "AC")]}
+
+
+def test_map_colours_only_the_selected_states_over_a_grey_base(mini_geojson):
+    states = revenue_by_state(make_state_pedidos([("SP", 300.0), ("SP", 100.0), ("RJ", 100.0)]))
+
+    base, coloured = state_map_figure(states, mini_geojson).data
+
+    assert set(base.locations) == {"SP", "RJ", "AC"}
+    assert list(coloured.locations) == ["SP", "RJ"]
+    assert list(coloured.z) == pytest.approx([400.0, 100.0])
+
+
+def test_map_follows_the_state_filter(mini_geojson):
+    states = revenue_by_state(make_state_pedidos([("RJ", 100.0)]))
+
+    base, coloured = state_map_figure(states, mini_geojson).data
+
+    assert set(base.locations) == {"SP", "RJ", "AC"}
+    assert list(coloured.locations) == ["RJ"]
+
+
+def test_map_headline_names_the_biggest_market(mini_geojson):
+    states = revenue_by_state(make_state_pedidos([("SP", 300.0), ("RJ", 100.0)]))
+
+    assert state_map_figure(states, mini_geojson).layout.title.text == "São Paulo is the biggest market, with 75.0 % of revenue"
