@@ -26,6 +26,7 @@ services:
       - ./output:/app/output
       - ./queries:/app/queries
       - ./src:/app/src
+      - ./scripts:/app/scripts
       - ./main.py:/app/main.py
       - ./kaggle:/app/kaggle:ro
     profiles: ["tools"]
