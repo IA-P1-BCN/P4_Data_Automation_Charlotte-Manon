@@ -1,3 +1,5 @@
+import re
+
 import pandas as pd
 import pytest
 from sqlalchemy import create_engine, text
@@ -132,8 +134,21 @@ def test_validate_grain_fails_when_revenue_differs_from_payments(payments_engine
     datasets = _valid_datasets()
     datasets["pedidos"].loc[0, "payment_total"] = 15.0  # 35 instead of 30
 
-    with pytest.raises(GrainValidationError, match=r"revenue.*35.*30.*5"):
+    expected = (
+        "revenue: SUM(payment_total) in pedidos is 35.00, "
+        "SUM(payment_value) in order_payments is 30.00 (difference +5.00)"
+    )
+    with pytest.raises(GrainValidationError, match=re.escape(expected)):
         validate_grain(datasets, payments_engine)
+
+
+def test_validate_grain_fails_clearly_when_order_payments_is_empty():
+    eng = create_engine("sqlite://")
+    with eng.begin() as conn:
+        conn.execute(text("CREATE TABLE order_payments (order_id TEXT, payment_value REAL)"))
+
+    with pytest.raises(GrainValidationError, match="order_payments is empty"):
+        validate_grain(_valid_datasets(), eng)
 
 
 def test_a_duplicated_join_makes_validate_grain_fail():
@@ -156,3 +171,7 @@ def test_a_duplicated_join_makes_validate_grain_fail():
 
     with pytest.raises(GrainValidationError):
         validate_grain(datasets, eng)
+
+
+def test_validate_grain_passes_on_the_real_olist_database(engine):
+    validate_grain(build_datasets(engine), engine)  # skipped without MySQL

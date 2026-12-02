@@ -46,7 +46,10 @@ def _check_unique(datasets: dict[str, pd.DataFrame], name: str, key: list[str]) 
 def _check_revenue(datasets: dict[str, pd.DataFrame], engine: Engine) -> None:
     got = float(datasets["pedidos"]["payment_total"].sum())
     with engine.connect() as conn:
-        expected = float(conn.execute(text("SELECT SUM(payment_value) FROM order_payments")).scalar())
+        expected = conn.execute(text("SELECT SUM(payment_value) FROM order_payments")).scalar()
+    if expected is None:  # SUM of an empty table is NULL
+        raise GrainValidationError("revenue: order_payments is empty, nothing to check against")
+    expected = float(expected)
     if not math.isclose(got, expected, abs_tol=0.01):  # 1 cent: float sums are never exact
         raise GrainValidationError(
             f"revenue: SUM(payment_total) in pedidos is {got:.2f}, "
