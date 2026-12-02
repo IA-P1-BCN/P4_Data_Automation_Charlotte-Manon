@@ -265,7 +265,7 @@ Enter your `DB_PASSWORD`, then `SHOW DATABASES;` must list `olist`. Leave with `
 1. Download the dataset from Kaggle and unzip it into `kaggle/` (git-ignored). The 9 CSV files must sit directly in `kaggle/`, not in a subfolder.
 2. Run the loading script (about 1 to 2 minutes; it drops and recreates the 9 tables, so it is safe to re-run, but any index or key added by hand to these tables is lost: add them in a script or a `queries/` file you can replay):
    ```bash
-   docker compose run --rm etl python scripts/load_olist.py
+   docker compose run --rm etl python -m scripts.load_olist
    ```
 3. Check: `SELECT COUNT(*) FROM orders;` returns 99,441.
 
