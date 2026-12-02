@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from sqlalchemy import create_engine
+from sqlalchemy.exc import SQLAlchemyError
 
 from src.config import get_db_url
 
@@ -13,8 +14,18 @@ CONTRACT_COLUMNS = [
 
 
 @pytest.fixture(scope="module")
-def vendedores():
-    engine = create_engine(get_db_url())
+def engine():
+    """Engine on the loaded Olist database; these tests are skipped where there is none (CI)."""
+    try:
+        engine = create_engine(get_db_url())
+        engine.connect().close()
+    except (ValueError, SQLAlchemyError) as error:
+        pytest.skip(f"no MySQL database with the Olist data ({error.__class__.__name__}): run with docker compose")
+    return engine
+
+
+@pytest.fixture(scope="module")
+def vendedores(engine):
     return pd.read_sql(SQL_FILE.read_text(), engine)
 
 
@@ -25,8 +36,7 @@ def test_columns_match_the_contract(vendedores):
 def test_seller_id_is_unique(vendedores):
     assert vendedores["seller_id"].is_unique
 
-def test_avg_review_score_counts_each_seller_order_pair_once(vendedores):
-    engine = create_engine(get_db_url())
+def test_avg_review_score_counts_each_seller_order_pair_once(vendedores, engine):
     pairs = pd.read_sql(
         "SELECT DISTINCT seller_id, order_id FROM order_items", engine
     )
