@@ -357,7 +357,8 @@ def top_by(catalogo: pd.DataFrame, column: str, n: int) -> pd.DataFrame:
         .agg(revenue=("price", "sum"), items=("price", "size"))
         .sort_values("revenue", ascending=False, kind="stable")
     )
-    groups["share"] = groups["revenue"] / groups["revenue"].sum()
+    total = groups["revenue"].sum()
+    groups["share"] = groups["revenue"] / total if total > 0 else 0.0  # items priced 0: no NaN in the headline
     return groups.head(n)
 
 
