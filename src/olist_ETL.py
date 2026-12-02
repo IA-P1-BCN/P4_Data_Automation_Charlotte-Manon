@@ -27,4 +27,4 @@ def transform(name: str, df: pd.DataFrame) -> pd.DataFrame:
 
 def build_datasets(engine: Engine) -> dict[str, pd.DataFrame]:
     """One clean DataFrame per dataset: {"pedidos": df, ...}."""
-    return {name: transform(name, extract(name, engine)) for name in DATASETS}  
+    return {name: transform(name, extract(name, engine)) for name in DATASETS}
