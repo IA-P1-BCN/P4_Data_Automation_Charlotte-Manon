@@ -91,7 +91,7 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 | Load Kaggle files into MySQL, config | T12, T13 | done |
 | The 3 SQL queries | T14, T16, T17 | done |
 | `extract`, `transform`, `build_datasets` | T18 | done |
-| `validate_grain` | T19 | PR #115 open |
+| `validate_grain` | T19 | done (PR #115 merged) |
 | `main.py`, error handling, CSV writing | T20 | **not started** |
 | First real CSV files into the dashboard | T21, T34 | not started |
 | README: ETL and automation explanation | T22 | not started |
