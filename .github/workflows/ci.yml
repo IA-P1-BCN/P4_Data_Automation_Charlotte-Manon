@@ -25,3 +25,13 @@ jobs:
       - run: docker compose build etl dashboard
       - run: docker compose up -d --wait db
       - run: docker compose ps
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          version: "0.13.10" # same uv as the Dockerfile
+      - run: uv sync --locked
+      - run: uv run ruff check dashboard tests scripts src main.py
