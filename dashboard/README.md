@@ -6,7 +6,7 @@ Files: `app.py` (page, loading, filters), `kpis.py` (KPI calculations), `charts.
 
 ## Run it
 
-**With Docker (recommended)**, from the project root, once `.env` exists and the ETL has written the CSVs (main README, section 7):
+**With Docker (recommended)**, from the project root, once `.env` exists and the ETL has written the CSVs (main README, section 9, "Installation and usage"):
 
 ```bash
 docker compose up dashboard
@@ -35,6 +35,8 @@ If a CSV is missing from `output/`, the page says so and shows the commands to c
 ## KPIs
 
 Two rows of 4 at the top, computed on the filtered orders (hover the `?` on a card for its definition): **Total revenue**, **Orders**, **Average ticket**, **Late deliveries** (share of delivered orders), **Average delivery time**, **Average review score**, **Unique customers**, **Repeat customers** (share with 2 or more orders). Definitions: main README, section 6.
+
+3 more **seller KPIs** (active sellers, average revenue per seller, top-10 sellers revenue share) sit above the seller charts, see "Top sellers and categories" below. They come from `vendedores.csv`, so the filters do not apply to them.
 
 ## Charts
 
