@@ -1,22 +1,26 @@
 ## ADDED Requirements
 
 ### Requirement: Each KPI is a card with a trend
-Every key figure SHALL be shown in a bordered card that keeps its definition tooltip and adds a small monthly trend of that figure over the filtered orders. The trend SHALL be hidden when the selection has fewer than 3 months.
+Every key figure SHALL be shown in a bordered card that keeps its definition tooltip and adds a small monthly trend of that figure over the filtered orders, without the thin first and last months of the data. The trend SHALL be hidden when fewer than 3 months remain, and for "Repeat customers", a share that means nothing inside a single month.
 
 #### Scenario: No year selected
 - **WHEN** no purchase year is selected
 - **THEN** each card shows its value and its monthly trend, and no delta
 
 ### Requirement: The delta compares like with like
-When exactly one purchase year is selected, each card SHALL show the change against the previous year, on the same filters and only on the months present in both years, because the first and last years of the data are partial. When the two years share no month, or the previous year is not in the data, no delta SHALL be shown.
+When exactly one purchase year is selected, each card SHALL show the change against the previous year, on the same state filter and only on the months present in both years, because the first and last years of the data are partial. A month counts only if it has at least 5 % of the orders of its year's busiest month. When the two years share fewer than 3 such months, or the previous year is not in the data, no delta SHALL be shown. A share (late deliveries, repeat customers) changes in points, any other figure in relative %.
 
 #### Scenario: One year selected
-- **WHEN** only 2017 is selected
-- **THEN** each card shows its change against 2016 on the shared months only, and the tooltip names those months
+- **WHEN** only 2018 is selected
+- **THEN** each card shows its change against 2017 on the shared months only, and the tooltip names those months
 
 #### Scenario: Several years or no previous year
 - **WHEN** two years are selected, or only 2016
 - **THEN** no delta is shown
+
+#### Scenario: Previous year too thin to compare
+- **WHEN** only 2017 is selected and 2016 has fewer than 3 usable months
+- **THEN** no delta is shown, rather than a change of several hundred percent on a few weeks of orders
 
 ### Requirement: The delta colour follows what is good
 A rise in late deliveries or in delivery time SHALL be shown as bad and a rise in revenue, orders, average ticket, review score or customers as good. The delta SHALL also carry a sign, so colour is never the only signal.
