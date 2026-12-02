@@ -16,6 +16,13 @@ def test_extract_reads_the_sql_file_and_returns_a_dataframe(tmp_path):
     assert len(df) == 1
 
 
+def test_extract_unknown_query_name_raises_and_names_the_path(tmp_path):
+    engine = create_engine("sqlite://")
+
+    with pytest.raises(FileNotFoundError, match="nope.sql"):
+        extract("nope", engine, queries_dir=tmp_path)
+
+
 def test_transform_pedidos_casts_dates_and_nullable_ints():
     raw = pd.DataFrame({
         "purchase_date": ["2017-10-02", "2018-01-05"],
