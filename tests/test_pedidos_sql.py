@@ -60,14 +60,20 @@ def test_pedidos_revenue_matches_payments(engine, pedidos):
     assert pedidos["payment_total"].sum() == pytest.approx(float(expected), abs=0.01)
 
 
+def order_ids(engine, query):
+    return set(pd.read_sql(text(query), engine)["order_id"])
+
+
 def test_pedidos_payment_total_is_zero_without_payment(engine, pedidos):
-    no_payment = scalar(
+    # an order is at 0 if it has no payment row, or if its payments sum to 0 (vouchers)
+    expected = order_ids(
         engine,
-        "SELECT COUNT(*) FROM orders o "
-        "WHERE NOT EXISTS (SELECT 1 FROM order_payments p WHERE p.order_id = o.order_id)",
+        "SELECT o.order_id FROM orders o "
+        "LEFT JOIN order_payments p ON p.order_id = o.order_id "
+        "GROUP BY o.order_id HAVING COALESCE(SUM(p.payment_value), 0) = 0",
     )
     assert pedidos["payment_total"].notna().all()
-    assert (pedidos["payment_total"] == 0).sum() >= no_payment
+    assert set(pedidos.loc[pedidos["payment_total"] == 0, "order_id"]) == expected
 
 
 def test_pedidos_review_score_is_null_without_review(engine, pedidos):
@@ -81,3 +87,19 @@ def test_pedidos_review_score_is_null_without_review(engine, pedidos):
 
 def test_pedidos_columns_match_contract(pedidos):
     assert list(pedidos.columns) == CONTRACT_COLUMNS
+
+
+def test_pedidos_delivery_fields_are_null_exactly_when_not_delivered(engine, pedidos):
+    not_delivered = order_ids(engine, "SELECT order_id FROM orders WHERE order_delivered_customer_date IS NULL")
+    assert set(pedidos.loc[pedidos["delivery_days"].isna(), "order_id"]) == not_delivered
+    assert set(pedidos.loc[pedidos["is_late"].isna(), "order_id"]) == not_delivered
+
+
+def test_pedidos_is_late_compares_dates_not_timestamps(engine, pedidos):
+    # delivered on the estimated day (any hour) is on time
+    expected = scalar(
+        engine,
+        "SELECT COUNT(*) FROM orders "
+        "WHERE DATE(order_delivered_customer_date) > DATE(order_estimated_delivery_date)",
+    )
+    assert pedidos["is_late"].sum() == expected
