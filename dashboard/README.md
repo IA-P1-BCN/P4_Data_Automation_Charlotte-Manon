@@ -2,7 +2,7 @@
 
 Streamlit dashboard that reads the 3 CSV files in `output/` (CSV contract: main README, section 5) and shows the marketplace's KPIs and charts, with two sidebar filters.
 
-Files: `app.py` (page, loading, filters), `kpis.py` (KPI calculations), `charts.py` (chart data and Plotly figures), `mock_data.py` (invented CSVs for development). `kpis.py` and `charts.py` have no Streamlit code, so they are unit-tested.
+Files: `app.py` (page, loading, filters), `kpis.py` (KPI calculations), `charts.py` (chart data and Plotly figures), `tables.py` (summary table and CSV export), `mock_data.py` (invented CSVs for development). `kpis.py`, `charts.py` and `tables.py` have no Streamlit code, so they are unit-tested.
 
 ## Run it
 
@@ -48,6 +48,10 @@ Each chart has a "See the figures" expander with the numbers behind it, and its 
 | Top sellers | The 10 sellers with the most revenue (sum of item `price`). | `catalogo_productos` |
 | Top categories | The 10 categories with the most revenue; items without a category count as `unknown`. | `catalogo_productos` |
 
+### Summary table and downloads
+
+"Summary by state" lists, per customer state of the selection, orders, revenue, average ticket, late deliveries, delivery time and review score. Click a column header to sort. Two buttons download CSVs that follow the filters: the table as shown, and the filtered orders row by row.
+
 ## Filters
 
 The sidebar has two filters: **purchase year** and **customer state**. Leaving a filter empty means "all".
@@ -63,7 +67,7 @@ Above them, three **seller KPIs** from `vendedores.csv` (active sellers, average
 
 ## Tests
 
-The KPI calculations (`kpis.py`) and the chart preparation (`charts.py`) are covered by `tests/test_kpis.py` and `tests/test_charts.py`. `pytest` is in the `dev` dependency group, which the Docker image leaves out, so run them in a throwaway container from the project root:
+The KPI calculations (`kpis.py`), the chart preparation (`charts.py`) and the summary table (`tables.py`) are covered by `tests/test_kpis.py`, `tests/test_charts.py` and `tests/test_tables.py`. `pytest` is in the `dev` dependency group, which the Docker image leaves out, so run them in a throwaway container from the project root:
 
 ```bash
 docker compose run --rm -v .:/app -e UV_PROJECT_ENVIRONMENT=/tmp/venv dashboard uv run pytest
