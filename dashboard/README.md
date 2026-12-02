@@ -1,8 +1,54 @@
 # Dashboard
 
-Streamlit dashboard that reads the 3 CSV files in `output/` (see the CSV contract in the main README, section 5).
+Streamlit dashboard that reads the 3 CSV files in `output/` (CSV contract: main README, section 5) and shows the marketplace's KPIs and charts, with two sidebar filters.
 
-> Full guide (how to run, what each KPI and chart shows) comes with task T31.
+Files: `app.py` (page, loading, filters), `kpis.py` (KPI calculations), `charts.py` (chart data and Plotly figures), `mock_data.py` (invented CSVs for development). `kpis.py` and `charts.py` have no Streamlit code, so they are unit-tested.
+
+## Run it
+
+**With Docker (recommended)**, from the project root, once `.env` exists and the ETL has written the CSVs (main README, section 9, "Installation and usage"):
+
+```bash
+docker compose up dashboard
+```
+
+Then open http://localhost:8501. Stop with `Ctrl+C`.
+
+**Without MySQL**, to work on the dashboard with invented data (a yellow banner says the data is mock):
+
+```bash
+docker compose run --rm --no-deps -v ./dashboard:/app/dashboard etl python dashboard/mock_data.py
+docker compose up dashboard
+```
+
+**Locally, without Docker** (needs `uv`; not verified on every machine):
+
+```bash
+uv sync
+uv run streamlit run dashboard/app.py
+```
+
+If a CSV is missing from `output/`, the page says so and shows the commands to create it.
+
+**After the ETL writes new CSVs**, reload the page: the CSVs are cached by file modification time, so rewritten files are re-read automatically. After editing a `dashboard/*.py` file, run `docker compose restart dashboard` (a stale module can raise an `ImportError`).
+
+## KPIs
+
+Two rows of 4 at the top, computed on the filtered orders (hover the `?` on a card for its definition): **Total revenue**, **Orders**, **Average ticket**, **Late deliveries** (share of delivered orders), **Average delivery time**, **Average review score**, **Unique customers**, **Repeat customers** (share with 2 or more orders). Definitions: main README, section 6.
+
+3 more **seller KPIs** (active sellers, average revenue per seller, top-10 sellers revenue share) sit above the seller charts, see "Top sellers and categories" below. They come from `vendedores.csv`, so the filters do not apply to them.
+
+## Charts
+
+Each chart has a "See the figures" expander with the numbers behind it, and its title states the insight for the current selection.
+
+| Section | One line | Source |
+|---|---|---|
+| Customers and purchase patterns | Share of customers vs share of revenue for one-time and repeat customers. | `pedidos` |
+| Revenue by state | Revenue per customer state, the top 3 highlighted with their share. | `pedidos` |
+| Orders and revenue over time | Monthly revenue line with the busiest month marked and the year-over-year growth in the title. | `pedidos` |
+| Top sellers | The 10 sellers with the most revenue (sum of item `price`). | `catalogo_productos` |
+| Top categories | The 10 categories with the most revenue; items without a category count as `unknown`. | `catalogo_productos` |
 
 ## Filters
 
@@ -19,7 +65,7 @@ Above them, three **seller KPIs** from `vendedores.csv` (active sellers, average
 
 ## Tests
 
-The KPI calculations (`kpis.py`) are covered by `tests/test_kpis.py`. `pytest` is in the `dev` dependency group, which the Docker image leaves out, so run them in a throwaway container from the project root:
+The KPI calculations (`kpis.py`) and the chart preparation (`charts.py`) are covered by `tests/test_kpis.py` and `tests/test_charts.py`. `pytest` is in the `dev` dependency group, which the Docker image leaves out, so run them in a throwaway container from the project root:
 
 ```bash
 docker compose run --rm -v .:/app -e UV_PROJECT_ENVIRONMENT=/tmp/venv dashboard uv run pytest
