@@ -45,7 +45,7 @@ The "Key figures" section SHALL show 4 `st.metric` computed from the filtered `p
 | Total revenue | sum of `payment_total` | `R$ 1,234,567` |
 | Orders | number of rows | `12,345` |
 | Average ticket | total revenue / orders | `R$ 154.20` |
-| Late deliveries | mean of `is_late` over delivered orders (rows where `is_late` is not empty) | `8.1 %` |
+| Late deliveries | mean of `is_late` over delivered orders (rows where `is_late` is not empty) | `6.8 %` |
 
 Each metric has a help tooltip giving its calculation.
 
