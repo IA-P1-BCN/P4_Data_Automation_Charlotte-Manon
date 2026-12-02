@@ -5,7 +5,7 @@ import pytest
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
-from load_olist import db_url
+from src.config import get_db_url
 
 load_dotenv()
 
@@ -29,7 +29,7 @@ CONTRACT_COLUMNS = [
 @pytest.fixture(scope="module")
 def engine():
     try:
-        eng = create_engine(db_url())
+        eng = create_engine(get_db_url())
         with eng.connect() as conn:
             conn.execute(text("SELECT 1 FROM orders LIMIT 1"))
     except Exception as exc:  # no env vars, no DB, tables not loaded yet
