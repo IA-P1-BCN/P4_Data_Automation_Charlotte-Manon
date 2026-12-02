@@ -5,8 +5,9 @@ import pytest
 
 from charts import (ONE_TIME, REPEAT, customer_headline, customer_segments, customer_segments_figure,
                     customer_segments_table, growth_headline, hidden_months_caption, monthly_trend,
-                    monthly_trend_figure, monthly_trend_table, revenue_by_state, state_revenue_figure,
-                    state_revenue_headline, state_revenue_table, trim_sparse_edges)
+                    monthly_trend_figure, monthly_trend_table, ranking_table, revenue_by_state, state_revenue_figure,
+                    state_revenue_headline, state_revenue_table, top_categories, top_categories_figure, top_sellers,
+                    top_sellers_figure, trim_sparse_edges)
 
 
 def make_pedidos(orders: list[tuple[str, float]]) -> pd.DataFrame:
@@ -223,3 +224,75 @@ def test_monthly_figure_marks_the_busiest_month(two_years):
     assert list(peak.text) == ["Jan 2018: R$ 400"]
     assert figure.layout.title.text == "Revenue up 102 % on the same months of 2017"
     assert figure.layout.yaxis.title.text == "Revenue (R$)"
+
+
+# --- T30: top sellers and categories ---
+
+
+def make_catalogo(items: list[tuple[str, str | None, float]]) -> pd.DataFrame:
+    return pd.DataFrame(items, columns=["seller_id", "category_en", "price"]).astype(
+        {"seller_id": "string", "category_en": "string", "price": "float64"})
+
+
+@pytest.fixture
+def catalogo() -> pd.DataFrame:
+    # Revenue 1000: seller S1 600 (2 items), S2 300, S3 100. Categories: toys 500, auto 400, unknown 100 (no category).
+    return make_catalogo([("S1", "toys", 400.0), ("S1", "auto", 200.0), ("S2", "toys", 100.0),
+                          ("S2", "auto", 200.0), ("S3", None, 100.0)])
+
+
+def test_top_sellers_sorted_with_share_of_all_revenue(catalogo):
+    sellers = top_sellers(catalogo)
+
+    assert list(sellers.index) == ["S1", "S2", "S3"]
+    assert sellers["revenue"].tolist() == pytest.approx([600.0, 300.0, 100.0])
+    assert sellers["items"].tolist() == [2, 2, 1]
+    assert sellers["share"].tolist() == pytest.approx([0.6, 0.3, 0.1])
+
+
+def test_top_n_keeps_shares_against_the_whole_selection(catalogo):
+    sellers = top_sellers(catalogo, n=2)
+
+    assert list(sellers.index) == ["S1", "S2"]
+    assert sellers["share"].sum() == pytest.approx(0.9)
+
+
+def test_missing_category_is_unknown(catalogo):
+    categories = top_categories(catalogo)
+
+    assert list(categories.index) == ["toys", "auto", "unknown"]
+    assert categories["revenue"].tolist() == pytest.approx([500.0, 400.0, 100.0])
+
+
+def test_ranking_headlines(catalogo):
+    assert top_sellers_figure(top_sellers(catalogo)).layout.title.text == "The top 3 sellers bring 100.0 % of revenue"
+    assert top_sellers_figure(top_sellers(catalogo)).layout.title.subtitle.text == "The best one alone: 60.0 %"
+    assert top_sellers_figure(top_sellers(catalogo, n=2)).layout.title.text == "The top 2 sellers bring 90.0 % of revenue"
+    only = top_categories_figure(top_categories(make_catalogo([("S1", "toys", 10.0)])))
+    assert only.layout.title.text == "The only category in this selection brings all the revenue"
+
+
+def test_figures_put_the_best_on_top_and_accent_the_first_three():
+    items = [(f"S{rank:02d}", "toys", 100.0 - rank) for rank in range(12)]
+    bar = top_sellers_figure(top_sellers(make_catalogo(items))).data[0]
+
+    assert len(bar.y) == 10
+    assert bar.y[0] == "S00"
+    assert len(set(bar.marker.color[:3])) == 1 and bar.marker.color[3] != bar.marker.color[0]
+
+
+def test_category_labels_are_readable_and_table_follows_the_bars(catalogo):
+    categories = top_categories(make_catalogo([("S1", "bed_bath_table", 10.0)]))
+
+    assert top_categories_figure(categories).data[0].y == ("bed bath table",)
+    table = ranking_table(top_sellers(catalogo), "Seller")
+    assert table.loc["S1"].tolist() == ["R$ 600", "60.0 %", "2"]
+
+
+def test_rankings_with_zero_revenue_have_zero_shares():
+    free_items = make_catalogo([("S1", "toys", 0.0), ("S2", "auto", 0.0)])
+
+    sellers = top_sellers(free_items)
+
+    assert sellers["share"].tolist() == [0.0, 0.0]
+    assert top_sellers_figure(sellers).layout.title.text == "The top 2 sellers bring 0.0 % of revenue"

@@ -7,9 +7,10 @@ import pandas as pd
 import streamlit as st
 
 from charts import (customer_segments, customer_segments_figure, customer_segments_table, hidden_months_caption,
-                    monthly_trend, monthly_trend_figure, monthly_trend_table, revenue_by_state, state_revenue_figure,
-                    state_revenue_table, trim_sparse_edges)
-from kpis import Kpi, customer_and_service_kpis, required_kpis
+                    monthly_trend, monthly_trend_figure, monthly_trend_table, ranking_table, revenue_by_state,
+                    state_revenue_figure, state_revenue_table, top_categories, top_categories_figure, top_sellers,
+                    top_sellers_figure, trim_sparse_edges)
+from kpis import Kpi, customer_and_service_kpis, required_kpis, seller_kpis
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
 
@@ -40,9 +41,7 @@ MOCK_COMMAND = (
     "python dashboard/mock_data.py"
 )
 
-PLACEHOLDER_SECTIONS = [
-    ("Top sellers and categories", "T30"),
-]
+PLACEHOLDER_SECTIONS: list[tuple[str, str]] = []
 
 
 def main() -> None:
@@ -61,6 +60,7 @@ def main() -> None:
     render_customer_section(filtered["pedidos"])
     render_state_revenue_section(filtered["pedidos"])
     render_monthly_trend_section(filtered["pedidos"])
+    render_sellers_and_categories_section(filtered["catalogo_productos"], datasets["vendedores"])
     render_placeholder_sections()
 
 
@@ -181,6 +181,28 @@ def render_monthly_trend_section(pedidos: pd.DataFrame) -> None:
         st.caption(caption)
     with st.expander("See the figures"):
         st.dataframe(monthly_trend_table(monthly))
+
+
+def render_sellers_and_categories_section(catalogo: pd.DataFrame, vendedores: pd.DataFrame) -> None:
+    st.subheader("Top sellers and categories")
+    theme = st.context.theme.type or "light"
+    st.markdown("**Seller KPIs**")
+    st.caption("From `vendedores.csv`: they cover all years and states and ignore the filters.")
+    render_kpi_row(seller_kpis(vendedores))
+    if catalogo.empty:
+        st.info("No item sold in the selected years and states.")
+        return
+    st.caption("Charts: revenue is the sum of item prices, and follows the year and state filters.")
+    sellers, categories = top_sellers(catalogo), top_categories(catalogo)
+    sellers_column, categories_column = st.columns(2)
+    with sellers_column:
+        st.plotly_chart(top_sellers_figure(sellers, theme=theme))
+        with st.expander("See the figures"):
+            st.dataframe(ranking_table(sellers, "Seller"))
+    with categories_column:
+        st.plotly_chart(top_categories_figure(categories, theme=theme))
+        with st.expander("See the figures"):
+            st.dataframe(ranking_table(categories, "Category"))
 
 
 def render_placeholder_sections() -> None:

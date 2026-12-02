@@ -46,6 +46,23 @@ def customer_and_service_kpis(pedidos: pd.DataFrame) -> list[Kpi]:
     ]
 
 
+TOP_SELLERS_KPI = 10
+
+
+def seller_kpis(vendedores: pd.DataFrame) -> list[Kpi]:
+    """Seller KPIs of README section 6; `vendedores` has no year or state, so the filters never apply."""
+    total_revenue = vendedores["revenue"].sum()
+    top_revenue = vendedores["revenue"].nlargest(TOP_SELLERS_KPI).sum()
+    return [
+        Kpi("Active sellers", f"{len(vendedores):,}", "Number of sellers in vendedores.csv, all years and states."),
+        Kpi("Average revenue per seller", format_brl(vendedores["revenue"].mean(), decimals=0),
+            "Mean of seller revenue (sum of item prices), all years and states."),
+        Kpi(f"Top-{TOP_SELLERS_KPI} sellers revenue share",
+            format_percent(top_revenue / total_revenue if total_revenue else None),
+            f"Revenue of the {TOP_SELLERS_KPI} best sellers / total seller revenue, all years and states."),
+    ]
+
+
 def format_brl(amount, decimals: int = 2) -> str:
     return MISSING_VALUE if pd.isna(amount) else f"R$ {amount:,.{decimals}f}"
 

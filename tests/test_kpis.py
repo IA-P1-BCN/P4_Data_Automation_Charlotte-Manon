@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from kpis import MISSING_VALUE, customer_and_service_kpis, required_kpis
+from kpis import MISSING_VALUE, customer_and_service_kpis, required_kpis, seller_kpis
 
 # Same nullable dtypes as the dashboard's CSV loading (dashboard/app.py, CSV_DTYPES).
 PEDIDOS_DTYPES = {
@@ -67,3 +67,14 @@ def test_empty_selection_shows_missing_value_for_undefined_ratios():
         "Unique customers": "0",
         "Repeat customers": MISSING_VALUE,
     }
+
+
+def test_seller_kpis():
+    # 10 sellers at 100 and 2 at 50: total 1100, average 91.67, the 10 best bring 1000.
+    vendedores = pd.DataFrame({"revenue": [100.0] * 10 + [50.0] * 2})
+
+    active, average, share = seller_kpis(vendedores)
+
+    assert active.value == "12"
+    assert average.value == "R$ 92"
+    assert share.value == "90.9 %"

@@ -330,3 +330,95 @@ def format_compact_amount(amount: float) -> str:
     if amount >= 1_000:
         return f"R$ {amount / 1_000:.0f}k"
     return f"R$ {amount:.0f}"
+
+
+# --- Sellers and categories axis (T30) ---------------------------------------------------------------
+
+TOP_N = 10
+TOP_HIGHLIGHTED = 3  # bars in the accent colour, the rest in the context grey
+UNKNOWN_CATEGORY = "unknown"
+SELLER_ID_LENGTH = 8
+
+
+def top_sellers(catalogo: pd.DataFrame, n: int = TOP_N) -> pd.DataFrame:
+    """The n sellers with the most revenue (sum of item price), indexed by seller_id, with their share of all revenue."""
+    return top_by(catalogo, "seller_id", n)
+
+
+def top_categories(catalogo: pd.DataFrame, n: int = TOP_N) -> pd.DataFrame:
+    """The n categories with the most revenue; items without a category count as "unknown"."""
+    return top_by(catalogo.assign(category_en=catalogo["category_en"].fillna(UNKNOWN_CATEGORY)), "category_en", n)
+
+
+def top_by(catalogo: pd.DataFrame, column: str, n: int) -> pd.DataFrame:
+    """Revenue, items and share of the selection's total revenue, highest revenue first (ties keep key order)."""
+    groups = (
+        catalogo.groupby(column)
+        .agg(revenue=("price", "sum"), items=("price", "size"))
+        .sort_values("revenue", ascending=False, kind="stable")
+    )
+    total = groups["revenue"].sum()
+    groups["share"] = groups["revenue"] / total if total > 0 else 0.0  # items priced 0: no NaN in the headline
+    return groups.head(n)
+
+
+def short_seller_id(seller_id: str) -> str:
+    return seller_id[:SELLER_ID_LENGTH]
+
+
+def category_label(category: str) -> str:
+    return category.replace("_", " ")
+
+
+def ranking_headline(ranking: pd.DataFrame, singular: str, plural: str) -> tuple[str, str | None]:
+    """Title and subtitle: how much of the revenue the top of the ranking brings."""
+    if len(ranking) == 1:
+        return f"The only {singular} in this selection brings all the revenue", None
+    shown = len(ranking)
+    return (f"The top {shown} {plural} bring {format_percent(ranking['share'].sum())} of revenue",
+            f"The best one alone: {format_percent(ranking['share'].iloc[0])}")
+
+
+def ranking_figure(ranking: pd.DataFrame, labels: list[str], title: str, subtitle: str | None, axis_title: str,
+                   hover_names: list[str], theme: str = "light") -> go.Figure:
+    colors = colors_for(EMPHASIS_COLORS, theme)
+    is_top = [rank < TOP_HIGHLIGHTED for rank in range(len(ranking))]
+    figure = go.Figure(go.Bar(
+        y=labels, x=ranking["revenue"], orientation="h",
+        marker_color=[colors["accent"] if top else colors["context"] for top in is_top],
+        text=ranking["share"].map(format_percent), textposition="outside", cliponaxis=False,
+        customdata=list(zip(hover_names, ranking["revenue"].map(format_amount), ranking["share"].map(format_percent),
+                            ranking["items"].map(format_count))),
+        hovertemplate=("<b>%{customdata[0]}</b><br>Revenue: %{customdata[1]}<br>Share: %{customdata[2]}"
+                       "<br>Items sold: %{customdata[3]}<extra></extra>"),
+    ))
+    figure.update_layout(
+        title={"text": title, "subtitle": {"text": subtitle or ""}},
+        height=max(320, 140 + 28 * len(ranking)), bargap=0.25, barcornerradius=4, showlegend=False,
+        margin={"t": 90},
+    )
+    figure.update_xaxes(title_text="Revenue (R$)", tickprefix="R$ ", tickformat="~s",
+                        range=[0, ranking["revenue"].max() * 1.2])
+    figure.update_yaxes(title_text=axis_title, type="category", categoryorder="array", categoryarray=labels[::-1])
+    return figure
+
+
+def top_sellers_figure(sellers: pd.DataFrame, theme: str = "light") -> go.Figure:
+    title, subtitle = ranking_headline(sellers, "seller", "sellers")
+    return ranking_figure(sellers, [short_seller_id(seller) for seller in sellers.index], title, subtitle,
+                          "Seller", list(sellers.index), theme)
+
+
+def top_categories_figure(categories: pd.DataFrame, theme: str = "light") -> go.Figure:
+    title, subtitle = ranking_headline(categories, "category", "categories")
+    labels = [category_label(category) for category in categories.index]
+    return ranking_figure(categories, labels, title, subtitle, "Category", labels, theme)
+
+
+def ranking_table(ranking: pd.DataFrame, index_name: str) -> pd.DataFrame:
+    """The figures behind a ranking chart, in the order of the bars, formatted like the tooltip."""
+    return pd.DataFrame({
+        "Revenue": ranking["revenue"].map(format_amount),
+        "Share": ranking["share"].map(format_percent),
+        "Items sold": ranking["items"].map(format_count),
+    }, index=pd.Index(ranking.index, name=index_name))
