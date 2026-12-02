@@ -36,6 +36,10 @@ If a CSV is missing from `output/`, the page says so and shows the commands to c
 
 Two rows of 4 at the top, computed on the filtered orders (hover the `?` on a card for its definition): **Total revenue**, **Orders**, **Average ticket**, **Late deliveries** (share of delivered orders), **Average delivery time**, **Average review score**, **Unique customers**, **Repeat customers** (share with 2 or more orders). Definitions: main README, section 6.
 
+Each figure is a bordered card with a small monthly trend (without the thin first and last months of the data; hidden under 3 months, and for repeat customers, which means nothing inside one month). With **exactly one year selected**, the card also shows the change against the previous year, on the months both years have: the first and last years of the Olist data are partial, so whole years cannot be compared. Shares (late deliveries, repeat customers) change in points, the other figures in %; for late deliveries and delivery time a rise is shown in red. With no year, several years, or a previous year with fewer than 3 usable months (2017 against 2016), no change is shown rather than a misleading one. A sentence at the top of the page sums up revenue and late deliveries for the current selection.
+
+The look (colours, corner radius, heading font, light and dark) is set in `.streamlit/config.toml`, from the same palette as the charts. After editing it, rebuild: `docker compose up --build dashboard`.
+
 3 more **seller KPIs** (active sellers, average revenue per seller, top-10 sellers revenue share) sit above the seller charts, see "Top sellers and categories" below. They come from `vendedores.csv`, so the filters do not apply to them.
 
 ## Charts

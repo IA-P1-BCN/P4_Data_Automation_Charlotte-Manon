@@ -1,0 +1,24 @@
+# Dashboard theme (T37). Colours come from the dataviz reference palette already used by the charts
+# (charts.py: SERIES_COLORS, EMPHASIS_COLORS), validated in both modes with validate_palette.js:
+# light surface #ffffff and dark surface #0e1117, the page background the charts' marker ring relies on.
+# After editing this file, rebuild the image: `docker compose up --build dashboard`.
+
+[theme]
+baseRadius = "large"
+headingFont = "serif"
+
+[theme.light]
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f1f5fb"
+textColor = "#191919"
+borderColor = "#d5dfee"
+chartCategoricalColors = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+
+[theme.dark]
+primaryColor = "#338ced"
+backgroundColor = "#0e1117"
+secondaryBackgroundColor = "#182131"
+textColor = "#efefef"
+borderColor = "#2a3750"
+chartCategoricalColors = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
