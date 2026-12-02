@@ -341,7 +341,7 @@ SELLER_ID_LENGTH = 8
 
 
 def top_sellers(catalogo: pd.DataFrame, n: int = TOP_N) -> pd.DataFrame:
-    """The n sellers with the most revenue (sum of item price), indexed by seller_id, with their share of all revenue."""
+    """The n sellers with the most revenue (sum of item price), by seller_id, with their share of all revenue."""
     return top_by(catalogo, "seller_id", n)
 
 

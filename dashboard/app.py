@@ -6,11 +6,26 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from charts import (customer_segments, customer_segments_figure, customer_segments_table, hidden_months_caption,
-                    monthly_trend, monthly_trend_figure, monthly_trend_table, ranking_table, revenue_by_state,
-                    state_revenue_figure, state_revenue_table, top_categories, top_categories_figure, top_sellers,
-                    top_sellers_figure, trim_sparse_edges)
+from charts import (
+    customer_segments,
+    customer_segments_figure,
+    customer_segments_table,
+    hidden_months_caption,
+    monthly_trend,
+    monthly_trend_figure,
+    monthly_trend_table,
+    ranking_table,
+    revenue_by_state,
+    state_revenue_figure,
+    state_revenue_table,
+    top_categories,
+    top_categories_figure,
+    top_sellers,
+    top_sellers_figure,
+    trim_sparse_edges,
+)
 from kpis import Kpi, customer_and_service_kpis, required_kpis, seller_kpis
+from tables import state_summary, to_csv_bytes
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
 
@@ -61,6 +76,7 @@ def main() -> None:
     render_state_revenue_section(filtered["pedidos"])
     render_monthly_trend_section(filtered["pedidos"])
     render_sellers_and_categories_section(filtered["catalogo_productos"], datasets["vendedores"])
+    render_summary_table_section(filtered["pedidos"])
     render_placeholder_sections()
 
 
@@ -203,6 +219,25 @@ def render_sellers_and_categories_section(catalogo: pd.DataFrame, vendedores: pd
         st.plotly_chart(top_categories_figure(categories, theme=theme))
         with st.expander("See the figures"):
             st.dataframe(ranking_table(categories, "Category"))
+
+
+def render_summary_table_section(pedidos: pd.DataFrame) -> None:
+    st.subheader("Summary by state")
+    st.caption("Click a column header to sort. Both downloads follow the year and state filters.")
+    summary = state_summary(pedidos)
+    st.dataframe(summary, hide_index=True, column_config={
+        "Orders": st.column_config.NumberColumn(format="localized"),
+        "Revenue (R$)": st.column_config.NumberColumn(format="localized"),
+        "Average ticket (R$)": st.column_config.NumberColumn(format="%.2f"),
+        "Late deliveries (%)": st.column_config.NumberColumn(format="%.1f"),
+        "Avg delivery (days)": st.column_config.NumberColumn(format="%.1f"),
+        "Avg review (/5)": st.column_config.NumberColumn(format="%.2f"),
+    })
+    summary_column, orders_column = st.columns(2)
+    summary_column.download_button("Download this table (CSV)", to_csv_bytes(summary),
+                                   file_name="summary_by_state.csv", mime="text/csv")
+    orders_column.download_button("Download the filtered orders (CSV)", to_csv_bytes(pedidos),
+                                  file_name="filtered_orders.csv", mime="text/csv")
 
 
 def render_placeholder_sections() -> None:

@@ -2,5 +2,5 @@
 
 > Mirror of the acceptance criteria of issue #32. Tick them on the issue, not here.
 
-- [ ] 1.1 Sort works
-- [ ] 1.2 Download returns the filtered data
+- [x] 1.1 Sort works
+- [x] 1.2 Download returns the filtered data

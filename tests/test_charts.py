@@ -3,11 +3,29 @@
 import pandas as pd
 import pytest
 
-from charts import (ONE_TIME, REPEAT, customer_headline, customer_segments, customer_segments_figure,
-                    customer_segments_table, growth_headline, hidden_months_caption, monthly_trend,
-                    monthly_trend_figure, monthly_trend_table, ranking_table, revenue_by_state, state_revenue_figure,
-                    state_revenue_headline, state_revenue_table, top_categories, top_categories_figure, top_sellers,
-                    top_sellers_figure, trim_sparse_edges)
+from charts import (
+    ONE_TIME,
+    REPEAT,
+    customer_headline,
+    customer_segments,
+    customer_segments_figure,
+    customer_segments_table,
+    growth_headline,
+    hidden_months_caption,
+    monthly_trend,
+    monthly_trend_figure,
+    monthly_trend_table,
+    ranking_table,
+    revenue_by_state,
+    state_revenue_figure,
+    state_revenue_headline,
+    state_revenue_table,
+    top_categories,
+    top_categories_figure,
+    top_sellers,
+    top_sellers_figure,
+    trim_sparse_edges,
+)
 
 
 def make_pedidos(orders: list[tuple[str, float]]) -> pd.DataFrame:
@@ -267,7 +285,8 @@ def test_missing_category_is_unknown(catalogo):
 def test_ranking_headlines(catalogo):
     assert top_sellers_figure(top_sellers(catalogo)).layout.title.text == "The top 3 sellers bring 100.0 % of revenue"
     assert top_sellers_figure(top_sellers(catalogo)).layout.title.subtitle.text == "The best one alone: 60.0 %"
-    assert top_sellers_figure(top_sellers(catalogo, n=2)).layout.title.text == "The top 2 sellers bring 90.0 % of revenue"
+    top_two = top_sellers_figure(top_sellers(catalogo, n=2))
+    assert top_two.layout.title.text == "The top 2 sellers bring 90.0 % of revenue"
     only = top_categories_figure(top_categories(make_catalogo([("S1", "toys", 10.0)])))
     assert only.layout.title.text == "The only category in this selection brings all the revenue"
 
