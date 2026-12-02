@@ -1,11 +1,10 @@
-%% HOW THE PROJECT WORKS, in 5 steps. Read from top to bottom, follow the numbers.
+%% PART 1 of 2: from the raw data to checked tables (steps 1 to 3). Part 2: architecture-dashboard.mmd
 %% Legend: green = data, blue = Python code, yellow = not written yet (T20), red = stop.
 %% Render: paste into https://mermaid.live
 %%{init: {'theme':'base','themeVariables':{'fontSize':'18px','textColor':'#000000','lineColor':'#333333','edgeLabelBackground':'#ffffff','primaryTextColor':'#000000','clusterBkg':'#ffffff'}}}%%
 flowchart TD
-    subgraph ALL[" "]
+    CFG["src/config.py + file .env<br/>holds the database address and password.<br/>Used by load_olist.py and by main.py"]
 
-    %% ================= STEP 1 =================
     subgraph S1["STEP 1 - Put the raw data in a database (done)"]
         direction TB
         K[("9 CSV files from Kaggle<br/>folder kaggle/")]
@@ -13,8 +12,8 @@ flowchart TD
         DB[("MySQL database, run by Docker<br/>9 tables: orders, order_items,<br/>order_payments, customers, ...")]
         K -->|"raw files"| L -->|"9 tables"| DB
     end
+    CFG -.-> L
 
-    %% ================= STEP 2 =================
     subgraph S2["STEP 2 - Ask the database 3 questions (done)"]
         direction LR
         Q1["queries/pedidos.sql<br/>1 line = 1 ORDER<br/>with total paid, delivery days,<br/>late or not, review score"]
@@ -23,7 +22,6 @@ flowchart TD
     end
     DB -->|"the 3 SQL files<br/>are run on it"| S2
 
-    %% ================= STEP 3 =================
     subgraph S3["STEP 3 - Python cleans and checks the answers  (file src/olist_ETL.py)"]
         direction TB
         F1["extract(name, engine)<br/>runs one .sql file<br/>gives back a table (DataFrame)"]
@@ -36,54 +34,19 @@ flowchart TD
     end
     S2 -->|"3 raw tables"| F1
     DB -.->|"check 4 asks the database<br/>for the real total of payments"| F4
-
-    %% ================= STEP 4 =================
-    M["main.py  - T20, EMPTY for now<br/>the single command: python main.py<br/>will call build_datasets, then validate_grain,<br/>then save the 3 files, then print 3/3 CSV generated"]
-    F4 -->|"all 4 checks OK"| M
-
-    subgraph S4["STEP 4 - 3 CSV files, the contract between the two halves"]
-        direction TB
-        O[("output/pedidos.csv<br/>output/vendedores.csv<br/>output/catalogo_productos.csv")]
-        MOCK["dashboard/mock_data.py<br/>makes FAKE csv files with the same columns<br/>so the dashboard can be built before the real ETL"]
-        MOCK -.->|"fake data, for development"| O
-    end
-    M -->|"saves"| O
-
-    %% ================= STEP 5 =================
-    subgraph S5["STEP 5 - The dashboard shows them  (folder dashboard/, Streamlit, http://localhost:8501)"]
-        direction LR
-        A["dashboard/app.py  - the page<br/>reads the 3 CSV files, draws the sidebar filters<br/>(year, state...), puts everything on screen"]
-        KP["dashboard/kpis.py<br/>computes the numbers:<br/>revenue, average ticket, late deliveries,<br/>review score, customers, change vs last year"]
-        CH["dashboard/charts.py<br/>builds the graphs: customers, revenue by state,<br/>map of Brazil, monthly trend, top sellers"]
-        TB1["dashboard/tables.py<br/>state summary table<br/>and its CSV download"]
-        A -->|"filtered orders"| KP
-        A -->|"filtered data"| CH
-        A -->|"filtered orders"| TB1
-    end
-    O -->|"read by app.py"| A
-    S5 --> U(["The user sees KPIs, charts,<br/>map and tables in the browser"])
-
-    %% ================= SUPPORT =================
-    CFG["src/config.py + file .env<br/>holds the database address and password.<br/>Used by load_olist.py and by main.py"]
-    CFG -.-> L
-    CFG -.-> M
-    CI["GitHub CI  .github/workflows/ci.yml<br/>on every pull request:<br/>runs the tests (tests/), ruff lint,<br/>and builds the Docker images"]
-
-    end
+    NEXT(["All 4 checks OK<br/>-> continue in part 2 (main.py, step 4)"])
+    F4 -->|"all 4 checks OK"| NEXT
 
     classDef data fill:#d1e7dd,stroke:#0f5132,color:#000
     classDef code fill:#cfe2ff,stroke:#084298,color:#000
     classDef todo fill:#fff3cd,stroke:#b58900,color:#000
     classDef stop fill:#f8d7da,stroke:#b02a37,color:#000
-    class K,DB,O data
-    class L,F1,F2,F3,F4,A,KP,CH,TB1,CFG,Q1,Q2,Q3,MOCK code
-    class M todo
-    class BAD stop
     classDef safety fill:#cfe2ff,stroke:#084298,stroke-width:4px,color:#000
+    class K,DB data
+    class L,F1,F2,F3,CFG,Q1,Q2,Q3 code
     class F4 safety
-    style ALL fill:#ffffff,stroke:#ffffff,color:#000
+    class BAD stop
+    class NEXT todo
     style S1 fill:#fdf2ff,stroke:#999,color:#000
     style S2 fill:#effffd,stroke:#999,color:#000
     style S3 fill:#fff7ee,stroke:#999,color:#000
-    style S4 fill:#eefcff,stroke:#999,color:#000
-    style S5 fill:#f1fff5,stroke:#999,color:#000

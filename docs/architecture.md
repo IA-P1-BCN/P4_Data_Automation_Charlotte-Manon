@@ -2,9 +2,17 @@
 
 Read this page next to the diagram. Goal: understand the whole project in under 10 minutes.
 
-![Architecture diagram](architecture.png)
+The diagram is in two parts (steps 1 to 3, then steps 4 and 5), so each image stays readable.
 
-Source of the diagram: [`architecture.mmd`](architecture.mmd) (Mermaid; paste it in https://mermaid.live to zoom or edit).
+**Part 1: from the raw data to checked tables**
+
+![Architecture, part 1: steps 1 to 3](architecture-pipeline.png)
+
+**Part 2: from the CSV files to the screen**
+
+![Architecture, part 2: steps 4 and 5](architecture-dashboard.png)
+
+Sources: [`architecture-pipeline.mmd`](architecture-pipeline.mmd) and [`architecture-dashboard.mmd`](architecture-dashboard.mmd) (Mermaid; paste them in https://mermaid.live to zoom or edit).
 
 ## The idea in one paragraph
 
@@ -68,9 +76,10 @@ Until it exists, `dashboard/mock_data.py` writes **fake** CSV files with the sam
 
 | File | What it does |
 |---|---|
-| `app.py` | The page. Reads the 3 CSV files (`load_csv`, cached), draws the sidebar filters, calls the 3 files below, shows a message if a CSV is missing. |
+| `app.py` | The page. Reads the 3 CSV files (`load_csv`, cached), draws the sidebar filters, calls the files below, shows a message if a CSV is missing. |
 | `kpis.py` | Computes the numbers: total revenue, order count, average ticket, late-delivery share, average delivery days, review score, unique and repeat customers, change against the previous year. |
 | `charts.py` | Builds the Plotly graphs: customers, revenue by state, clickable map of Brazil, monthly trend, top sellers and categories. |
+| `delivery.py` | Data and graphs of the **Delivery and satisfaction** tab (T39): review score on time vs late, late-delivery rate by state. |
 | `tables.py` | The state summary table and its CSV download. |
 | `assets/brazil_states.geojson` | The shapes of the Brazilian states, used by the map. |
 
@@ -81,7 +90,7 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 | What | Where |
 |---|---|
 | Tests (pytest) | `tests/`: one file per module, e.g. `tests/test_olist_etl.py` for the ETL and the grain checks. Tests that need MySQL are skipped when it is not reachable. |
-| Lint (ruff) and Docker build | `.github/workflows/ci.yml`, on every pull request to `dev`. |
+| Lint (ruff) and Docker build | `.github/workflows/ci.yml`, on every pull request to `dev` or `main`. |
 | Specs | `openspec/`: one change per ticket, archived when the ticket is done. |
 
 ## Status
@@ -92,10 +101,10 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 | The 3 SQL queries | T14, T16, T17 | done |
 | `extract`, `transform`, `build_datasets` | T18 | done |
 | `validate_grain` | T19 | done (PR #115 merged) |
-| `main.py`, error handling, CSV writing | T20 | **not started** |
-| First real CSV files into the dashboard | T21, T34 | not started |
-| README: ETL and automation explanation | T22 | not started |
-| Dashboard | T23 to T33, T37, T38 | mostly done |
+| `main.py`, error handling, CSV writing | T20 | planned (OpenSpec written), no code yet |
+| First real CSV files into the dashboard | T21, T34 | planned (OpenSpec written), no code yet |
+| README: ETL and automation explanation | T22 | planned (OpenSpec written), no code yet |
+| Dashboard | T23 to T33, T37 to T39 | done, on the mock data until T21 and T34 bring the real CSV files |
 
 ## Run it
 
