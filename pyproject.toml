@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["dashboard"]
+pythonpath = ["dashboard", "scripts"]
 testpaths = ["tests"]
 
 [dependency-groups]
