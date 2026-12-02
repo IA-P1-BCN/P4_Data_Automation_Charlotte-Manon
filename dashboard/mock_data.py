@@ -14,7 +14,7 @@ import pandas as pd
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
 SEED = 42
 
-N_CUSTOMERS = 500
+N_CUSTOMERS = 3500
 N_SELLERS = 60
 REPEAT_CUSTOMER_SHARE = 0.12
 ORDERS_WITHOUT_PAYMENT = 2
@@ -53,6 +53,9 @@ CATEGORY_WEIGHTS = {
 }
 ITEMS_PER_ORDER_WEIGHTS = {1: 85, 2: 10, 3: 5}
 REVIEW_SCORE_WEIGHTS = {1: 11, 2: 3, 3: 8, 4: 19, 5: 59}
+LATE_REVIEW_SCORE_WEIGHTS = {1: 45, 2: 15, 3: 15, 4: 15, 5: 10}  # late orders get worse reviews, as in Olist
+# Extra days of delivery in the slower states, so the late rate differs between states.
+SLOW_STATE_EXTRA_DAYS = {"BA": 6, "PE": 7, "CE": 8, "PA": 9, "MA": 9, "RJ": 3}
 MISSING_REVIEW_SHARE = 0.015
 
 
@@ -122,7 +125,7 @@ def build_pedidos(orders: pd.DataFrame, items: pd.DataFrame, rng: np.random.Gene
     pedidos["purchase_date"] = pedidos["purchase_date"].dt.date
     pedidos["payment_total"] = payment_totals(pedidos, items, rng)
     pedidos["delivery_days"], pedidos["is_late"] = delivery_outcomes(pedidos, rng)
-    pedidos["review_score"] = review_scores(len(pedidos), rng)
+    pedidos["review_score"] = review_scores(pedidos["is_late"], rng)
     return pedidos[PEDIDOS_COLUMNS]
 
 
@@ -138,7 +141,8 @@ def payment_totals(pedidos: pd.DataFrame, items: pd.DataFrame, rng: np.random.Ge
 def delivery_outcomes(pedidos: pd.DataFrame, rng: np.random.Generator) -> tuple[pd.Series, pd.Series]:
     """Days to delivery and lateness, empty when the order is not delivered (README 5.5)."""
     count = len(pedidos)
-    delivery_days = (rng.gamma(2.5, 5, count) + 2).round().astype(int)
+    extra_days = pedidos["customer_state"].map(SLOW_STATE_EXTRA_DAYS).fillna(0).to_numpy()
+    delivery_days = (rng.gamma(2.5, 5, count) + 2 + extra_days).round().astype(int)
     estimated_days = rng.integers(15, 36, count)
     delivered = pedidos["order_status"].eq("delivered").to_numpy()
     days = pd.Series(np.where(delivered, delivery_days, pd.NA), dtype="Int64")
@@ -147,9 +151,12 @@ def delivery_outcomes(pedidos: pd.DataFrame, rng: np.random.Generator) -> tuple[
     return days, late
 
 
-def review_scores(count: int, rng: np.random.Generator) -> pd.Series:
-    """One score per order; empty when the order has no review (README 5.5)."""
-    scores = pd.Series(pick(REVIEW_SCORE_WEIGHTS, count, rng), dtype="float")
+def review_scores(is_late: pd.Series, rng: np.random.Generator) -> pd.Series:
+    """One score per order, lower when the delivery was late; empty when the order has no review (README 5.5)."""
+    count = len(is_late)
+    on_time = pick(REVIEW_SCORE_WEIGHTS, count, rng)
+    late = pick(LATE_REVIEW_SCORE_WEIGHTS, count, rng)
+    scores = pd.Series(np.where(is_late.eq(1).fillna(False).to_numpy(), late, on_time), dtype="float")
     missing = rng.random(count) < MISSING_REVIEW_SHARE
     missing[0] = True  # guarantee at least one order without review
     return scores.mask(missing)
@@ -252,6 +259,11 @@ def null_rule_failures(pedidos, catalogo) -> list[str]:
     return [message for message, passed in checks.items() if not passed]
 
 
+def late_orders_score_lower(pedidos) -> bool:
+    mean_score = pedidos.groupby("is_late")["review_score"].mean()
+    return mean_score.loc[1] < mean_score.loc[0]
+
+
 def coverage_failures(pedidos, catalogo) -> list[str]:
     orders_per_customer = pedidos["customer_unique_id"].value_counts()
     items_per_order = catalogo["order_id"].value_counts()
@@ -260,6 +272,9 @@ def coverage_failures(pedidos, catalogo) -> list[str]:
         "fewer than 10 customer states": pedidos["customer_state"].nunique() >= 10,
         "no repeat customer": (orders_per_customer >= 2).any(),
         "no late delivery, or most deliveries are late": 0 < pedidos["is_late"].mean() < 0.5,
+        "late orders do not score lower than on-time ones": late_orders_score_lower(pedidos),
+        "fewer than 3 states with 100 delivered orders": (pedidos["customer_state"][pedidos["is_late"].notna()]
+                                                         .value_counts() >= 100).sum() >= 3,
         "order_status lacks delivered or canceled": {"delivered", "canceled"} <= set(pedidos["order_status"]),
         "fewer than 10 categories": catalogo["category_en"].nunique() >= 10,
         "no order with several items": (items_per_order >= 2).any(),

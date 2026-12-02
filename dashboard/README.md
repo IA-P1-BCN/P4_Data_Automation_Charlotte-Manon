@@ -2,7 +2,7 @@
 
 Streamlit dashboard that reads the 3 CSV files in `output/` (CSV contract: main README, section 5) and shows the marketplace's KPIs and charts, with two sidebar filters.
 
-Files: `app.py` (page, loading, filters), `kpis.py` (KPI calculations), `charts.py` (chart data and Plotly figures), `tables.py` (summary table and CSV export), `mock_data.py` (invented CSVs for development). `kpis.py`, `charts.py` and `tables.py` have no Streamlit code, so they are unit-tested.
+Files: `app.py` (page, loading, filters), `kpis.py` (KPI calculations), `charts.py` (chart data and Plotly figures), `tables.py` (summary table and CSV export), `delivery.py` (data and charts of the delivery tab), `mock_data.py` (invented CSVs for development). `kpis.py`, `charts.py`, `delivery.py` and `tables.py` have no Streamlit code, so they are unit-tested.
 
 ## Run it
 
@@ -53,6 +53,18 @@ Each chart has a "See the figures" expander with the numbers behind it, and its 
 | Orders and revenue over time | Monthly revenue line with the busiest month marked and the year-over-year growth in the title. | `pedidos` |
 | Top sellers | The 10 sellers with the most revenue (sum of item `price`). | `catalogo_productos` |
 | Top categories | The 10 categories with the most revenue; items without a category count as `unknown`. | `catalogo_productos` |
+
+### Delivery and satisfaction tab
+
+The page has two tabs, **Overview** (everything above) and **Delivery and satisfaction**. The filters and the key figures apply to both. The tab shows, for delivered orders (columns `is_late`, `delivery_days`, `review_score`, `customer_state` of `pedidos`):
+
+| View | What it shows |
+|---|---|
+| Review score | Average score on time vs late, and by delivery-time band (up to 7, 8 to 14, 15 to 21, 22 days or more). The title states the gap. Orders without a review are left out and counted. |
+| Late rate by state | The 10 states with the highest share of late deliveries, against the rate of all states. States with fewer than 100 delivered orders are left out and counted (`MIN_STATE_ORDERS`, to confirm on the real data). |
+| Late orders | The number of late orders in those same states, in the same order. |
+
+A selection with fewer than 30 delivered orders with a review, or with no order on time or none late, shows a message instead of the score charts. The mock data is built so that late orders score lower and several states pass the 100-order threshold.
 
 ### Map of Brazil
 
