@@ -30,7 +30,7 @@ Selecting states in the sidebar SHALL still work and SHALL update the map, so th
 
 #### Scenario: Select in the sidebar
 - **WHEN** the user picks RJ in the sidebar
-- **THEN** RJ is coloured on the map and the other states are grey
+- **THEN** RJ is highlighted on the map and the other states are faded
 
 ### Requirement: Seller KPIs are unchanged
 The 3 seller KPIs SHALL keep ignoring the filters, and the page SHALL say so near them.

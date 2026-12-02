@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 import pandas as pd
@@ -20,6 +21,7 @@ from charts import (
     state_map_figure,
     state_revenue_figure,
     state_revenue_table,
+    toggle_state,
     top_categories,
     top_categories_figure,
     top_sellers,
@@ -68,6 +70,9 @@ MOCK_COMMAND = (
     "python dashboard/mock_data.py"
 )
 
+STATE_FILTER_KEY = "state_filter"
+MAP_KEY = "state_map"
+
 PLACEHOLDER_SECTIONS: list[tuple[str, str]] = []
 
 
@@ -88,7 +93,7 @@ def main() -> None:
     st.caption(f"{len(filtered['pedidos']):,} orders shown")
     render_kpis(filtered["pedidos"], comparison)
     render_customer_section(filtered["pedidos"])
-    render_state_revenue_section(filtered["pedidos"])
+    render_state_revenue_section(filtered["pedidos"], datasets["pedidos"], filters)
     render_monthly_trend_section(filtered["pedidos"])
     render_sellers_and_categories_section(filtered["catalogo_productos"], datasets["vendedores"])
     render_summary_table_section(filtered["pedidos"])
@@ -149,7 +154,7 @@ def render_sidebar_filters(pedidos: pd.DataFrame) -> Filters:
     )
     states = st.sidebar.multiselect(
         "Customer state", sorted(pedidos["customer_state"].dropna().unique()),
-        placeholder="All states", key="state_filter",
+        placeholder="All states", key=STATE_FILTER_KEY,
     )
     st.sidebar.caption("Filters apply to orders and sold items. "
                        "Seller KPIs cover all years and states (no year or state per seller).")
@@ -222,13 +227,33 @@ def render_customer_section(pedidos: pd.DataFrame) -> None:
         st.dataframe(customer_segments_table(segments))
 
 
-def render_state_revenue_section(pedidos: pd.DataFrame) -> None:
+def render_state_revenue_section(pedidos: pd.DataFrame, all_pedidos: pd.DataFrame, filters: Filters) -> None:
     st.subheader("Revenue by state")
+    theme = st.context.theme.type or "light"
     states = revenue_by_state(pedidos)
-    st.plotly_chart(state_revenue_figure(states, theme=st.context.theme.type or "light"))
+    st.plotly_chart(state_revenue_figure(states, theme=theme))
     with st.expander("See the figures"):
         st.dataframe(state_revenue_table(states))
-    st.plotly_chart(state_map_figure(states, load_brazil_geojson(), theme=st.context.theme.type or "light"))
+    # The map shows every state of the selected years, so a click can add a state to the selection.
+    map_states = revenue_by_state(apply_filters(all_pedidos, Filters(years=filters.years, states=[])))
+    st.plotly_chart(
+        state_map_figure(map_states, load_brazil_geojson(), selected=filters.states, theme=theme),
+        key=MAP_KEY, on_select=partial(toggle_clicked_state, available=tuple(map_states.index)),
+        selection_mode="points",
+    )
+    st.button("Clear the state selection", on_click=clear_state_selection, disabled=not filters.states)
+
+
+def toggle_clicked_state(available: tuple[str, ...]) -> None:
+    """Callback of the map: runs before the rerun, the only moment the sidebar widget can still be changed."""
+    points = st.session_state[MAP_KEY].selection.points
+    if points:
+        current = st.session_state.get(STATE_FILTER_KEY, [])
+        st.session_state[STATE_FILTER_KEY] = toggle_state(current, points[-1]["location"], available)
+
+
+def clear_state_selection() -> None:
+    st.session_state[STATE_FILTER_KEY] = []
 
 
 def render_monthly_trend_section(pedidos: pd.DataFrame) -> None:

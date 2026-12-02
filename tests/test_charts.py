@@ -21,6 +21,7 @@ from charts import (
     state_revenue_figure,
     state_revenue_headline,
     state_revenue_table,
+    toggle_state,
     top_categories,
     top_categories_figure,
     top_sellers,
@@ -352,3 +353,31 @@ def test_map_headline_names_the_biggest_market(mini_geojson):
 
     title = state_map_figure(states, mini_geojson).layout.title.text
     assert title == "São Paulo is the biggest market, with 75.0 % of revenue"
+
+
+# --- T38: click a state to filter ---
+
+
+def test_toggle_adds_a_state_then_removes_it():
+    assert toggle_state([], "SP", {"SP", "RJ"}) == ["SP"]
+    assert toggle_state(["SP"], "SP", {"SP", "RJ"}) == []
+
+
+def test_toggle_keeps_the_other_states():
+    assert toggle_state(["SP"], "RJ", {"SP", "RJ"}) == ["RJ", "SP"]
+    assert toggle_state(["RJ", "SP"], "SP", {"SP", "RJ"}) == ["RJ"]
+
+
+def test_toggle_ignores_a_state_without_data():
+    assert toggle_state(["SP"], "AC", {"SP", "RJ"}) == ["SP"]
+
+
+def test_map_fades_the_states_outside_the_selection(mini_geojson):
+    states = revenue_by_state(make_state_pedidos([("SP", 300.0), ("RJ", 100.0)]))
+
+    unselected_map = state_map_figure(states, mini_geojson).data[1]
+    selected_map = state_map_figure(states, mini_geojson, selected=["RJ"]).data[1]
+
+    assert unselected_map.selectedpoints is None
+    assert list(selected_map.selectedpoints) == [1]  # RJ is the second row, SP the biggest
+    assert selected_map.unselected.marker.opacity < 1

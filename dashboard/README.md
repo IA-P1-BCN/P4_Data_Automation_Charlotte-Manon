@@ -56,7 +56,7 @@ Each chart has a "See the figures" expander with the numbers behind it, and its 
 
 ### Map of Brazil
 
-Under the revenue-by-state bars, a map colours each state by revenue (darker = more). With a state filter, the unselected states stay grey. Borders: `dashboard/assets/brazil_states.geojson` (state outlines from [click_that_hood](https://github.com/codeforamerica/click_that_hood), MIT licence, file `public/data/brazil-states.geojson`; we kept only the state code and name and rounded the coordinates to 2 decimals), so the map works offline.
+Under the revenue-by-state bars, a map colours each state by revenue (darker = more). The map follows the year filter only, so every state with data stays clickable. **Click a state to add it to (or remove it from) the "Customer state" filter**; the map and the sidebar always show the same selection, and the states outside it are faded. The **Clear the state selection** button under the map empties it. A grey state has no order in the selected years and ignores clicks. Borders: `dashboard/assets/brazil_states.geojson` (state outlines from [click_that_hood](https://github.com/codeforamerica/click_that_hood), MIT licence, file `public/data/brazil-states.geojson`; we kept only the state code and name and rounded the coordinates to 2 decimals), so the map works offline.
 
 ### Summary table and downloads
 

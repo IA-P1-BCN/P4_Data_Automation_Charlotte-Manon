@@ -3,6 +3,8 @@
 Pure functions with no Streamlit, so they can be tested on their own.
 """
 
+from collections.abc import Collection
+
 import pandas as pd
 import plotly.graph_objects as go
 
@@ -200,11 +202,26 @@ MAP_SCALES = {
 }
 
 
-MAP_SUBTITLE = "Darker means more revenue; grey states have no order in this selection"
+MAP_SUBTITLE = ("Darker means more revenue; grey states have no order in the selected years. "
+                "Click a state to filter on it")
+UNSELECTED_OPACITY = 0.3  # states with data that are not in the sidebar selection
 
 
-def state_map_figure(states: pd.DataFrame, geojson: dict, theme: str = "light") -> go.Figure:
-    """Choropleth of the revenue by state; states without any order in the selection stay in the context grey."""
+def toggle_state(selection: list[str], clicked: str, available: Collection[str]) -> list[str]:
+    """The selection after a click on `clicked`: added if absent, removed if present, ignored without data."""
+    if clicked not in available:
+        return list(selection)
+    if clicked in selection:
+        return [code for code in selection if code != clicked]
+    return sorted([*selection, clicked])
+
+
+def state_map_figure(states: pd.DataFrame, geojson: dict, selected: Collection[str] = (),
+                     theme: str = "light") -> go.Figure:
+    """Choropleth of the revenue by state; states without any order stay in the context grey.
+
+    `selected` are the states of the sidebar filter: when there are some, the other states are faded.
+    """
     colors = colors_for(EMPHASIS_COLORS, theme)
     all_codes = [feature["id"] for feature in geojson["features"]]
     top_name, top_share = states["name"].iloc[0], states["share"].iloc[0]
@@ -220,6 +237,8 @@ def state_map_figure(states: pd.DataFrame, geojson: dict, theme: str = "light") 
             colorscale=MAP_SCALES.get(theme, MAP_SCALES["light"]),
             marker_line_color="white", marker_line_width=0.5,
             colorbar={"title": {"text": "Revenue (R$)"}, "tickprefix": "R$ ", "tickformat": "~s"},
+            selectedpoints=[i for i, code in enumerate(states.index) if code in selected] if selected else None,
+            unselected={"marker": {"opacity": UNSELECTED_OPACITY}},
             customdata=list(zip(states["name"], states["revenue"].map(format_amount),
                                 states["share"].map(format_percent), states["orders"].map(format_count))),
             hovertemplate=("<b>%{customdata[0]} (%{location})</b><br>Revenue: %{customdata[1]}"

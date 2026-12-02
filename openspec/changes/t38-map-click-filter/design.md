@@ -10,11 +10,11 @@ The map (T33) is a Plotly choropleth. The sidebar state filter is a multiselect 
 
 **The toggle logic is a pure function** `toggle_state(selection, clicked, available) -> list[str]` (current selection + clicked state -> new selection), tested without Streamlit. A state not in `available` (no orders under the year filter) returns the selection unchanged.
 
-**The map shows the selection.** Unselected states with data are drawn in the context grey while a selection exists (no selection = all coloured). The figure then changes with every click, which also resets the chart's own selection, so a state can be clicked again to un-toggle it.
+**The map is built from the year filter only**, not the state filter, so every state with data stays clickable and a second state can be added. The selection is shown with `selectedpoints`: the other states with data are faded (opacity 0.3) while a selection exists. The figure then changes with every click, which also resets the chart's own selection, so a state can be clicked again to un-toggle it.
 
 **Clear is a button** next to the map that empties `state_filter` (callback, same reason as above). An empty selection means all states, as today.
 
-**Seller KPIs:** the existing sidebar caption already says they ignore the filters; add the same one-line note next to the seller KPIs.
+**Seller KPIs:** unchanged; the caption next to them already says they ignore the filters.
 
 ## Risks
 
