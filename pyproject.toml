@@ -21,7 +21,7 @@ select = ["E", "F", "I"]  # pycodestyle errors (incl. line length), pyflakes, im
 known-first-party = ["charts", "kpis", "tables", "mock_data"]
 
 [tool.pytest.ini_options]
-pythonpath = ["dashboard", "scripts"]
+pythonpath = [".", "dashboard", "scripts"]
 testpaths = ["tests"]
 
 [dependency-groups]
