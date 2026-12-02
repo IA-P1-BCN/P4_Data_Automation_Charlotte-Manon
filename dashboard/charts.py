@@ -204,7 +204,7 @@ MAP_SCALES = {
 
 MAP_SUBTITLE = ("Darker means more revenue; grey states have no order in the selected years. "
                 "Click a state to filter on it")
-UNSELECTED_OPACITY = 0.3  # states with data that are not in the sidebar selection
+UNSELECTED_OPACITY = 0.5  # states with data that are not in the sidebar selection
 
 
 def toggle_state(selection: list[str], clicked: str, available: Collection[str]) -> list[str]:

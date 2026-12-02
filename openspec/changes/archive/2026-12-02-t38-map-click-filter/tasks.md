@@ -7,5 +7,5 @@
 - [x] 1.3 A state without data is grey and not selectable
 - [x] 1.4 The sidebar selection updates the map (unselected states grey) and stays a full alternative
 - [x] 1.5 Seller KPIs unchanged, and the page says they ignore the filters
-- [ ] 1.6 Works in light and dark and with the mock data
+- [x] 1.6 Works in light and dark and with the mock data
 - [x] 1.7 Unit test for the toggle logic (pure function: current selection + clicked state -> new selection)
