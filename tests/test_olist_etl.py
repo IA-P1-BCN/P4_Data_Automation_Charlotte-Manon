@@ -1,9 +1,17 @@
+import re
+
 import pandas as pd
 import pytest
 from sqlalchemy import create_engine, text
 
 from src.config import get_db_url
-from src.olist_ETL import build_datasets, extract, transform
+from src.olist_ETL import (
+    GrainValidationError,
+    build_datasets,
+    extract,
+    transform,
+    validate_grain,
+)
 
 
 def test_extract_reads_the_sql_file_and_returns_a_dataframe(tmp_path):
@@ -65,3 +73,105 @@ def test_build_datasets_works_with_the_3_queries(engine):
 
     assert set(datasets) == {"pedidos", "vendedores", "catalogo_productos"}
     assert all(len(df) > 0 for df in datasets.values())
+
+
+def _valid_datasets():
+    """Tiny datasets that respect the grain of each table."""
+    return {
+        "pedidos": pd.DataFrame({"order_id": ["o1", "o2"], "payment_total": [10.0, 20.0]}),
+        "vendedores": pd.DataFrame({"seller_id": ["s1", "s2"]}),
+        "catalogo_productos": pd.DataFrame(
+            {"order_id": ["o1", "o1", "o2"], "order_item_id": [1, 2, 1]}
+        ),
+    }
+
+
+@pytest.fixture
+def payments_engine():
+    """In-memory DB whose order_payments sums to 30.0 (= 10 + 20 in _valid_datasets)."""
+    eng = create_engine("sqlite://")
+    with eng.begin() as conn:
+        conn.execute(text("CREATE TABLE order_payments (order_id TEXT, payment_value REAL)"))
+        conn.execute(text("INSERT INTO order_payments VALUES ('o1', 4), ('o1', 6), ('o2', 20)"))
+    return eng
+
+
+def test_validate_grain_passes_on_valid_datasets(payments_engine):
+    validate_grain(_valid_datasets(), payments_engine)  # must not raise
+
+
+def test_validate_grain_fails_on_duplicated_order_id_in_pedidos(payments_engine):
+    datasets = _valid_datasets()
+    # a join that repeats an order: o1 appears twice
+    datasets["pedidos"] = pd.concat([datasets["pedidos"], datasets["pedidos"].iloc[[0]]])
+
+    with pytest.raises(GrainValidationError, match=r"pedidos.*order_id.*1 duplicate"):
+        validate_grain(datasets, payments_engine)
+
+
+def test_validate_grain_fails_on_duplicated_seller_id_in_vendedores(payments_engine):
+    datasets = _valid_datasets()
+    datasets["vendedores"] = pd.concat([datasets["vendedores"], datasets["vendedores"]])
+
+    with pytest.raises(GrainValidationError, match=r"vendedores.*seller_id.*2 duplicate"):
+        validate_grain(datasets, payments_engine)
+
+
+def test_validate_grain_fails_on_duplicated_item_in_catalogo(payments_engine):
+    datasets = _valid_datasets()
+    # same (order_id, order_item_id) twice: a join repeated the item
+    datasets["catalogo_productos"] = pd.concat(
+        [datasets["catalogo_productos"], datasets["catalogo_productos"].iloc[[0]]]
+    )
+
+    with pytest.raises(
+        GrainValidationError, match=r"catalogo_productos.*order_id, order_item_id.*1 duplicate"
+    ):
+        validate_grain(datasets, payments_engine)
+
+
+def test_validate_grain_fails_when_revenue_differs_from_payments(payments_engine):
+    datasets = _valid_datasets()
+    datasets["pedidos"].loc[0, "payment_total"] = 15.0  # 35 instead of 30
+
+    expected = (
+        "revenue: SUM(payment_total) in pedidos is 35.00, "
+        "SUM(payment_value) in order_payments is 30.00 (difference +5.00)"
+    )
+    with pytest.raises(GrainValidationError, match=re.escape(expected)):
+        validate_grain(datasets, payments_engine)
+
+
+def test_validate_grain_fails_clearly_when_order_payments_is_empty():
+    eng = create_engine("sqlite://")
+    with eng.begin() as conn:
+        conn.execute(text("CREATE TABLE order_payments (order_id TEXT, payment_value REAL)"))
+
+    with pytest.raises(GrainValidationError, match="order_payments is empty"):
+        validate_grain(_valid_datasets(), eng)
+
+
+def test_a_duplicated_join_makes_validate_grain_fail():
+    """The grain trap: joining payments without aggregating repeats the order."""
+    eng = create_engine("sqlite://")
+    with eng.begin() as conn:
+        conn.execute(text("CREATE TABLE orders (order_id TEXT)"))
+        conn.execute(text("CREATE TABLE order_payments (order_id TEXT, payment_value REAL)"))
+        conn.execute(text("INSERT INTO orders VALUES ('o1'), ('o2')"))
+        # o1 is paid in 2 installments
+        conn.execute(text("INSERT INTO order_payments VALUES ('o1', 4), ('o1', 6), ('o2', 20)"))
+    bad_join = pd.read_sql(
+        text(
+            "SELECT o.order_id, p.payment_value AS payment_total "
+            "FROM orders o JOIN order_payments p ON p.order_id = o.order_id"
+        ),
+        eng,
+    )  # 3 rows for 2 orders: o1 is repeated
+    datasets = {**_valid_datasets(), "pedidos": bad_join}
+
+    with pytest.raises(GrainValidationError):
+        validate_grain(datasets, eng)
+
+
+def test_validate_grain_passes_on_the_real_olist_database(engine):
+    validate_grain(build_datasets(engine), engine)  # skipped without MySQL

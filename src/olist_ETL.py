@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 
 import pandas as pd
@@ -28,3 +29,38 @@ def transform(name: str, df: pd.DataFrame) -> pd.DataFrame:
 def build_datasets(engine: Engine) -> dict[str, pd.DataFrame]:
     """One clean DataFrame per dataset: {"pedidos": df, ...}."""
     return {name: transform(name, extract(name, engine)) for name in DATASETS}
+
+
+class GrainValidationError(ValueError):
+    """A dataset breaks its grain: the ETL must stop before writing any CSV."""
+
+
+def _check_unique(datasets: dict[str, pd.DataFrame], name: str, key: list[str]) -> None:
+    n_dup = int(datasets[name].duplicated(subset=key).sum())
+    if n_dup:
+        raise GrainValidationError(
+            f"{name}: ({', '.join(key)}) is not unique, {n_dup} duplicate row(s)"
+        )
+
+
+def _check_revenue(datasets: dict[str, pd.DataFrame], engine: Engine) -> None:
+    got = float(datasets["pedidos"]["payment_total"].sum())
+    with engine.connect() as conn:
+        expected = conn.execute(text("SELECT SUM(payment_value) FROM order_payments")).scalar()
+    if expected is None:  # SUM of an empty table is NULL
+        raise GrainValidationError("revenue: order_payments is empty, nothing to check against")
+    expected = float(expected)
+    if not math.isclose(got, expected, abs_tol=0.01):  # 1 cent: float sums are never exact
+        raise GrainValidationError(
+            f"revenue: SUM(payment_total) in pedidos is {got:.2f}, "
+            f"SUM(payment_value) in order_payments is {expected:.2f} "
+            f"(difference {got - expected:+.2f})"
+        )
+
+
+def validate_grain(datasets: dict[str, pd.DataFrame], engine: Engine) -> None:
+    """Raise GrainValidationError if a dataset breaks its grain (README section 7)."""
+    _check_unique(datasets, "pedidos", ["order_id"])
+    _check_unique(datasets, "vendedores", ["seller_id"])
+    _check_unique(datasets, "catalogo_productos", ["order_id", "order_item_id"])
+    _check_revenue(datasets, engine)
