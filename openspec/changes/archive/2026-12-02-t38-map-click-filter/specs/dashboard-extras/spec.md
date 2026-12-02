@@ -34,3 +34,7 @@ Selecting states in the sidebar SHALL still work and SHALL update the map, so th
 
 ### Requirement: Seller KPIs are unchanged
 The 3 seller KPIs SHALL keep ignoring the filters, and the page SHALL say so near them.
+
+#### Scenario: Filter by a state
+- **WHEN** the user selects a state
+- **THEN** the seller KPIs keep their values and the caption next to them says they ignore the filters
