@@ -29,6 +29,7 @@ from charts import (
 from kpis import (
     Kpi,
     YearComparison,
+    comparison_note,
     customer_and_service_kpis,
     headline,
     required_kpis,
@@ -195,6 +196,9 @@ def render_headline(pedidos: pd.DataFrame, comparison: YearComparison | None) ->
 
 def render_kpis(pedidos: pd.DataFrame, comparison: YearComparison | None) -> None:
     st.subheader("Key figures")
+    note = comparison_note(comparison)
+    if note:
+        st.caption(note)
     render_kpi_row(required_kpis(pedidos, comparison, with_trend=True))
     render_kpi_row(customer_and_service_kpis(pedidos, comparison, with_trend=True))
 

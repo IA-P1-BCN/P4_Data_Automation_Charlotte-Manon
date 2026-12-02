@@ -61,38 +61,50 @@ def format_brl(amount, decimals: int = 2) -> str:
 def format_percent(share) -> str:
     return MISSING_VALUE if pd.isna(share) else f"{share * 100:.1f} %"
 
+
 def format_number(value, unit: str, decimals: int = 1) -> str:
     return MISSING_VALUE if pd.isna(value) else f"{value:,.{decimals}f}{unit}"
 
+
 # --- Measures: one number from a pedidos selection ----------------------------------------------------
+
 
 def total_revenue(pedidos: pd.DataFrame) -> float:
     return pedidos["payment_total"].sum()
 
+
 def order_count(pedidos: pd.DataFrame) -> float:
     return len(pedidos)
+
 
 def average_ticket(pedidos: pd.DataFrame) -> float:
     return total_revenue(pedidos) / len(pedidos) if len(pedidos) else float("nan")
 
+
 def late_share(pedidos: pd.DataFrame) -> float:
     return pedidos["is_late"].mean()
+
 
 def average_delivery_days(pedidos: pd.DataFrame) -> float:
     return pedidos["delivery_days"].mean()
 
+
 def average_review_score(pedidos: pd.DataFrame) -> float:
     return pedidos["review_score"].mean()
 
+
 def unique_customers(pedidos: pd.DataFrame) -> float:
     return pedidos["customer_unique_id"].nunique()
+
 
 def repeat_share(pedidos: pd.DataFrame) -> float:
     orders_per_customer = pedidos["customer_unique_id"].value_counts()
     return (orders_per_customer >= 2).mean() if len(orders_per_customer) else float("nan")
 
+
 def format_count(count) -> str:
     return MISSING_VALUE if pd.isna(count) else f"{int(count):,}"
+
 
 REVENUE = KpiDefinition(
     "Total revenue", "Sum of payment_total: everything customers paid for these orders.",
@@ -118,13 +130,16 @@ SERVICE_DEFINITIONS = (
                   repeat_share, format_percent, share=True, monthly=False),
 )
 
+
 def required_kpis(pedidos: pd.DataFrame, comparison: YearComparison | None = None,
                   with_trend: bool = False) -> list[Kpi]:
     return [kpi_for(definition, pedidos, comparison, with_trend) for definition in REQUIRED_DEFINITIONS]
 
+
 def customer_and_service_kpis(pedidos: pd.DataFrame, comparison: YearComparison | None = None,
                               with_trend: bool = False) -> list[Kpi]:
     return [kpi_for(definition, pedidos, comparison, with_trend) for definition in SERVICE_DEFINITIONS]
+
 
 def kpi_for(definition: KpiDefinition, pedidos: pd.DataFrame, comparison: YearComparison | None = None,
             with_trend: bool = False) -> Kpi:
@@ -141,10 +156,13 @@ def kpi_for(definition: KpiDefinition, pedidos: pd.DataFrame, comparison: YearCo
              f"only (the months both years have).",
     )
 
+
 # --- Monthly trend ---------------------------------------------------------------------------------------
+
 
 def month_key(pedidos: pd.DataFrame) -> pd.Series:
     return pedidos["purchase_year"].astype(int) * 100 + pedidos["purchase_month"].astype(int)
+
 
 def monthly_values(definition: KpiDefinition, pedidos: pd.DataFrame) -> tuple[float, ...] | None:
     """The figure month by month, without the sparse edge months; None when under MIN_TREND_MONTHS remain."""
@@ -161,12 +179,15 @@ def monthly_values(definition: KpiDefinition, pedidos: pd.DataFrame) -> tuple[fl
     values = tuple(value for value in values if value == value)  # drops NaN: a month without the figure
     return values if len(values) >= MIN_TREND_MONTHS else None
 
+
 # --- Change against the previous year ------------------------------------------------------------------------
+
 
 def solid_months(pedidos: pd.DataFrame) -> set[int]:
     """Months of one year with enough orders to compare (not the thin edge months of the dataset)."""
     orders = pedidos["purchase_month"].astype(int).value_counts()
     return set(orders[orders >= SPARSE_EDGE_SHARE * orders.max()].index) if len(orders) else set()
+
 
 def year_comparison(pedidos: pd.DataFrame, years: list[int]) -> YearComparison | None:
     """The selected year against the one before, on the months both have; None when it would mislead.
@@ -188,6 +209,7 @@ def year_comparison(pedidos: pd.DataFrame, years: list[int]) -> YearComparison |
         reference=reference[reference["purchase_month"].isin(shared)],
     )
 
+
 def change_against_previous_year(definition: KpiDefinition, comparison: YearComparison | None) -> float | None:
     """Relative change, or the difference in share points; None when either figure is missing or the base is 0."""
     if comparison is None:
@@ -200,15 +222,27 @@ def change_against_previous_year(definition: KpiDefinition, comparison: YearComp
         return current - reference
     return current / reference - 1 if reference else None
 
+
 def format_change(change: float, share: bool) -> str:
     return f"{change * 100:+.1f} pts" if share else f"{change * 100:+.1f} %"
+
 
 def month_names(months: tuple[int, ...]) -> str:
     names = [calendar.month_abbr[month] for month in months]
     contiguous = months[-1] - months[0] + 1 == len(months)
     return f"{names[0]}–{names[-1]}" if contiguous else ", ".join(names)
 
+
+def comparison_note(comparison: YearComparison | None) -> str | None:
+    """The line under the key figures that says what the changes are computed on; None without a change."""
+    if comparison is None:
+        return None
+    return (f"Changes compare {comparison.year} with {comparison.previous_year} on {month_names(comparison.months)} "
+            f"only, the months both years have. The values on the cards cover the whole selection.")
+
+
 # --- Headline sentence ------------------------------------------------------------------------------------
+
 
 def headline(pedidos: pd.DataFrame, comparison: YearComparison | None = None) -> str | None:
     """One sentence on revenue and late deliveries, built from the selection; None when it would be empty."""
@@ -224,9 +258,11 @@ def headline(pedidos: pd.DataFrame, comparison: YearComparison | None = None) ->
     return (f"Revenue is {direction} {abs(revenue_change) * 100:.1f} % on {comparison.previous_year} "
             f"over the same months, and {late_part}")
 
+
 # --- Seller KPIs (not filtered) ---------------------------------------------------------------------------
 
 TOP_SELLERS_KPI = 10
+
 
 def seller_kpis(vendedores: pd.DataFrame) -> list[Kpi]:
     """Seller KPIs of README section 6; `vendedores` has no year or state, so the filters never apply."""
@@ -240,4 +276,3 @@ def seller_kpis(vendedores: pd.DataFrame) -> list[Kpi]:
             format_percent(top_revenue / total_revenue_sellers if total_revenue_sellers else None),
             f"Revenue of the {TOP_SELLERS_KPI} best sellers / total seller revenue, all years and states."),
     ]
-

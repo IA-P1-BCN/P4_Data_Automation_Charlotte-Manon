@@ -4,8 +4,13 @@ import pandas as pd
 import pytest
 
 from kpis import (
+    REQUIRED_DEFINITIONS,
+    YearComparison,
+    change_against_previous_year,
+    comparison_note,
     customer_and_service_kpis,
     headline,
+    month_names,
     required_kpis,
     year_comparison,
 )
@@ -193,3 +198,67 @@ def test_headline_is_hidden_without_a_late_share():
     pedidos = make_pedidos(rows).assign(is_late=pd.array([pd.NA] * 40, dtype="Int64"))
 
     assert headline(pedidos) is None
+
+
+# --- what the changes are computed on -----------------------------------------------------------------
+
+
+def test_comparison_note_names_the_years_and_the_months(two_years):
+    note = comparison_note(year_comparison(two_years, [2018]))
+
+    assert "2018 with 2017" in note and "Jan–Aug" in note
+
+
+def test_no_comparison_note_without_a_comparison():
+    assert comparison_note(None) is None
+
+
+@pytest.mark.parametrize(("months", "expected"), [
+    ((1, 2, 3), "Jan–Mar"),
+    ((1, 3, 4), "Jan, Mar, Apr"),
+    ((2, 4, 6, 8), "Feb, Apr, Jun, Aug"),
+])
+def test_month_names_ranges_and_lists(months, expected):
+    assert month_names(months) == expected
+
+
+# --- missing figures ---------------------------------------------------------------------------------------
+
+LATE_SHARE = REQUIRED_DEFINITIONS[3]
+
+
+@pytest.mark.parametrize("missing_side", ["current", "reference"])
+def test_no_change_when_a_share_is_missing_on_one_side(missing_side):
+    # Orders but none delivered: the late share is undefined, so there is no change to show.
+    ok = make_pedidos(month_rows(2018, 1, 10, 100.0, late=1))
+    undefined = ok.assign(is_late=pd.array([pd.NA] * len(ok), dtype="Int64"))
+    sides = {"current": ok, "reference": ok} | {missing_side: undefined}
+
+    comparison = YearComparison(year=2018, previous_year=2017, months=(1, 2, 3), **sides)
+
+    assert change_against_previous_year(LATE_SHARE, comparison) is None
+
+
+# --- the cards on the page ----------------------------------------------------------------------------------
+
+
+def test_cards_render_with_and_without_trend_and_delta():
+    from streamlit.testing.v1 import AppTest
+
+    def script():
+        from app import render_kpi_row
+
+        from kpis import Kpi
+
+        render_kpi_row([
+            Kpi("Orders", "12", "help", trend=(1.0, 2.0, 3.0), delta="+20.0 %"),
+            Kpi("Late deliveries", "6.7 %", "help", delta="+1.0 pts", delta_color="inverse"),
+            Kpi("Plain", "1", "help"),
+        ])
+
+    app = AppTest.from_function(script).run()
+
+    assert not app.exception
+    assert [(metric.label, metric.value, metric.delta) for metric in app.metric] == [
+        ("Orders", "12", "+20.0 %"), ("Late deliveries", "6.7 %", "+1.0 pts"), ("Plain", "1", ""),
+    ]

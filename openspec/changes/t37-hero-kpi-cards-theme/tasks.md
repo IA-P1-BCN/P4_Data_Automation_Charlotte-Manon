@@ -9,3 +9,4 @@
 - [ ] 1.5 The headline sentence is computed from the filtered data and hidden if it cannot be
 - [ ] 1.6 Custom theme in light and dark; palette validated with the dataviz validator in both modes
 - [ ] 1.7 Unit tests for the delta and trend functions (no Streamlit code in them); mock data still works
+- [ ] 1.8 A note under the key figures names the years and months the changes compare

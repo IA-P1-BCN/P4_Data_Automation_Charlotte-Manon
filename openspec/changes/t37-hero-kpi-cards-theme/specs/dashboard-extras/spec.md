@@ -34,3 +34,14 @@ The top of the page SHALL show one sentence built from the filtered data (revenu
 
 ### Requirement: The app has its own look in light and dark
 The app SHALL use a custom theme (colours, font, corner radius) with a light and a dark variant. Chart colours SHALL come from the same palette and pass the palette validator in both modes.
+
+### Requirement: The basis of the changes is visible
+When a change is shown, a note under the "Key figures" title SHALL name the two years and the months it covers, and say that the values on the cards cover the whole selection. The same facts stay in the card tooltip.
+
+#### Scenario: One year selected
+- **WHEN** only 2018 is selected and 2017 has the same months
+- **THEN** the note reads that 2018 is compared with 2017 on those months only
+
+#### Scenario: No change shown
+- **WHEN** no change is shown
+- **THEN** there is no note
