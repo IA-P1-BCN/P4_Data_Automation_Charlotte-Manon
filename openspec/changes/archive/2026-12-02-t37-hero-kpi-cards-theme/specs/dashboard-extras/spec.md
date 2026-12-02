@@ -8,7 +8,11 @@ Every key figure SHALL be shown in a bordered card that keeps its definition too
 - **THEN** each card shows its value and its monthly trend, and no delta
 
 ### Requirement: The delta compares like with like
-When exactly one purchase year is selected, each card SHALL show the change against the previous year, on the same state filter and only on the months present in both years, because the first and last years of the data are partial. A month counts only if it has at least 5 % of the orders of its year's busiest month. When the two years share fewer than 3 such months, or the previous year is not in the data, no delta SHALL be shown. A share (late deliveries, repeat customers) changes in points, any other figure in relative %.
+When exactly one purchase year is selected, each card SHALL show the change against the previous year, on the same state filter and only on the months present in both years, because the first and last years of the data are partial. A share (late deliveries, repeat customers) changes in points, any other figure in relative %.
+
+#### Scenario: Only usable months count
+- **WHEN** a month has under 5 % of the orders of its year's busiest month
+- **THEN** it is left out of the comparison, and with fewer than 3 shared months, or no previous year in the data, no delta is shown
 
 #### Scenario: One year selected
 - **WHEN** only 2018 is selected
@@ -25,6 +29,10 @@ When exactly one purchase year is selected, each card SHALL show the change agai
 ### Requirement: The delta colour follows what is good
 A rise in late deliveries or in delivery time SHALL be shown as bad and a rise in revenue, orders, average ticket, review score or customers as good. The delta SHALL also carry a sign, so colour is never the only signal.
 
+#### Scenario: Late deliveries go up
+- **WHEN** the late deliveries rate rises against the previous year
+- **THEN** the delta is shown with a plus sign and in the "bad" colour
+
 ### Requirement: A headline sentence leads the page
 The top of the page SHALL show one sentence built from the filtered data (revenue change and late share), never typed by hand, and hidden when the data is not enough to compute it.
 
@@ -34,6 +42,10 @@ The top of the page SHALL show one sentence built from the filtered data (revenu
 
 ### Requirement: The app has its own look in light and dark
 The app SHALL use a custom theme (colours, font, corner radius) with a light and a dark variant. Chart colours SHALL come from the same palette and pass the palette validator in both modes.
+
+#### Scenario: Switching between light and dark
+- **WHEN** the reader switches the Streamlit theme between light and dark
+- **THEN** the cards, the headings and the charts all use the colours of that mode
 
 ### Requirement: The basis of the changes is visible
 When a change is shown, a note under the "Key figures" title SHALL name the two years and the months it covers, and say that the values on the cards cover the whole selection. The same facts stay in the card tooltip.
