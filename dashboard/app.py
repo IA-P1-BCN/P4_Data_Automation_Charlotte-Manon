@@ -28,6 +28,23 @@ from charts import (
     top_sellers_figure,
     trim_sparse_edges,
 )
+from delivery import (
+    MIN_STATE_ORDERS,
+    can_compare,
+    delivered_orders,
+    late_orders_figure,
+    late_ranking_table,
+    late_rate_figure,
+    late_rate_ranking,
+    left_out_caption,
+    missing_review_caption,
+    overall_late_rate,
+    review_figure,
+    review_table,
+    score_by_band,
+    score_by_lateness,
+    scored_orders,
+)
 from kpis import (
     Kpi,
     YearComparison,
@@ -92,12 +109,16 @@ def main() -> None:
     render_headline(filtered["pedidos"], comparison)
     st.caption(f"{len(filtered['pedidos']):,} orders shown")
     render_kpis(filtered["pedidos"], comparison)
-    render_customer_section(filtered["pedidos"])
-    render_state_revenue_section(filtered["pedidos"], datasets["pedidos"], filters)
-    render_monthly_trend_section(filtered["pedidos"])
-    render_sellers_and_categories_section(filtered["catalogo_productos"], datasets["vendedores"])
-    render_summary_table_section(filtered["pedidos"])
-    render_placeholder_sections()
+    overview_tab, delivery_tab = st.tabs(["Overview", "Delivery and satisfaction"])
+    with overview_tab:
+        render_customer_section(filtered["pedidos"])
+        render_state_revenue_section(filtered["pedidos"], datasets["pedidos"], filters)
+        render_monthly_trend_section(filtered["pedidos"])
+        render_sellers_and_categories_section(filtered["catalogo_productos"], datasets["vendedores"])
+        render_summary_table_section(filtered["pedidos"])
+        render_placeholder_sections()
+    with delivery_tab:
+        render_delivery_tab(filtered["pedidos"])
 
 
 def load_datasets() -> dict[str, pd.DataFrame]:
@@ -306,6 +327,36 @@ def render_summary_table_section(pedidos: pd.DataFrame) -> None:
                                    file_name="summary_by_state.csv", mime="text/csv")
     orders_column.download_button("Download the filtered orders (CSV)", to_csv_bytes(pedidos),
                                   file_name="filtered_orders.csv", mime="text/csv")
+
+
+def render_delivery_tab(pedidos: pd.DataFrame) -> None:
+    st.subheader("Do late deliveries hurt the reviews?")
+    theme = st.context.theme.type or "light"
+    delivered = delivered_orders(pedidos)
+    st.caption(f"{len(delivered):,} delivered orders in the selection; orders not delivered have no delivery time.")
+    scored, without_review = scored_orders(delivered)
+    if can_compare(scored):
+        by_lateness, by_band = score_by_lateness(scored), score_by_band(scored)
+        st.plotly_chart(review_figure(by_lateness, by_band, theme=theme))
+        caption = missing_review_caption(without_review)
+        if caption:
+            st.caption(caption)
+        with st.expander("See the figures"):
+            st.dataframe(review_table(by_lateness, by_band))
+    else:
+        st.info("Too few delivered orders with a review, or none on time or none late, to compare the scores. "
+                "Widen the filters.")
+    ranking, left_out = late_rate_ranking(delivered)
+    if ranking.empty:
+        st.info(f"No state has {MIN_STATE_ORDERS} delivered orders in this selection, so no late rate is shown.")
+        return
+    st.plotly_chart(late_rate_figure(ranking, overall_late_rate(delivered), theme=theme))
+    caption = left_out_caption(left_out)
+    if caption:
+        st.caption(caption)
+    st.plotly_chart(late_orders_figure(ranking, delivered, theme=theme))
+    with st.expander("See the figures"):
+        st.dataframe(late_ranking_table(ranking))
 
 
 def render_placeholder_sections() -> None:
