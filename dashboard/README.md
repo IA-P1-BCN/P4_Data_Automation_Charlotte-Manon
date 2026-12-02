@@ -6,7 +6,7 @@ Files: `app.py` (page, loading, filters), `kpis.py` (KPI calculations), `charts.
 
 ## Run it
 
-**With Docker (recommended)**, from the project root, once `.env` exists and the ETL has written the CSVs (main README, section 7):
+**With Docker (recommended)**, from the project root, once `.env` exists and the ETL has written the CSVs (main README, section 9, "Installation and usage"):
 
 ```bash
 docker compose up dashboard
@@ -36,6 +36,8 @@ If a CSV is missing from `output/`, the page says so and shows the commands to c
 
 Two rows of 4 at the top, computed on the filtered orders (hover the `?` on a card for its definition): **Total revenue**, **Orders**, **Average ticket**, **Late deliveries** (share of delivered orders), **Average delivery time**, **Average review score**, **Unique customers**, **Repeat customers** (share with 2 or more orders). Definitions: main README, section 6.
 
+3 more **seller KPIs** (active sellers, average revenue per seller, top-10 sellers revenue share) sit above the seller charts, see "Top sellers and categories" below. They come from `vendedores.csv`, so the filters do not apply to them.
+
 ## Charts
 
 Each chart has a "See the figures" expander with the numbers behind it, and its title states the insight for the current selection.
@@ -50,11 +52,11 @@ Each chart has a "See the figures" expander with the numbers behind it, and its 
 
 ### Map of Brazil
 
-Under the revenue-by-state bars, a map colours each state by revenue (darker = more). With a state filter, the unselected states stay grey. Borders: `dashboard/assets/brazil_states.geojson` (state outlines from the click_that_hood project, simplified, keyed by state code), so the map works offline.
+Under the revenue-by-state bars, a map colours each state by revenue (darker = more). With a state filter, the unselected states stay grey. Borders: `dashboard/assets/brazil_states.geojson` (state outlines from [click_that_hood](https://github.com/codeforamerica/click_that_hood), MIT licence, file `public/data/brazil-states.geojson`; we kept only the state code and name and rounded the coordinates to 2 decimals), so the map works offline.
 
 ### Summary table and downloads
 
-"Summary by state" lists, per customer state of the selection, orders, revenue, average ticket, late deliveries, delivery time and review score. Click a column header to sort. Two buttons download CSVs that follow the filters: the table as shown, and the filtered orders row by row.
+"Summary by state" lists, per customer state of the selection, orders, revenue, average ticket, late deliveries, delivery time and review score. Click a column header to sort. Two buttons download CSVs that follow the filters: the table as shown, and the filtered orders row by row. The orders file has every column of `pedidos.csv`, including the pseudonymous `customer_unique_id` (the Olist customer id, not a name or an address).
 
 ## Filters
 
@@ -75,4 +77,10 @@ The KPI calculations (`kpis.py`), the chart preparation (`charts.py`) and the su
 
 ```bash
 docker compose run --rm -v .:/app -e UV_PROJECT_ENVIRONMENT=/tmp/venv dashboard uv run pytest
+```
+
+Lint (import order and line length 120, configured in `pyproject.toml`):
+
+```bash
+docker compose run --rm -v .:/app dashboard uv tool run ruff check dashboard tests src main.py
 ```

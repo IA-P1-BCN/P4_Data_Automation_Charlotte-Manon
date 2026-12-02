@@ -3,11 +3,30 @@
 import pandas as pd
 import pytest
 
-from charts import (ONE_TIME, REPEAT, customer_headline, customer_segments, customer_segments_figure,
-                    customer_segments_table, growth_headline, hidden_months_caption, monthly_trend,
-                    monthly_trend_figure, monthly_trend_table, revenue_by_state, state_revenue_figure,
-                    state_revenue_headline, state_revenue_table, trim_sparse_edges)
-from charts import (state_map_figure, ranking_table, top_categories, top_categories_figure, top_sellers, top_sellers_figure)
+from charts import (
+    ONE_TIME,
+    REPEAT,
+    customer_headline,
+    customer_segments,
+    customer_segments_figure,
+    customer_segments_table,
+    growth_headline,
+    hidden_months_caption,
+    monthly_trend,
+    monthly_trend_figure,
+    monthly_trend_table,
+    ranking_table,
+    revenue_by_state,
+    state_map_figure,
+    state_revenue_figure,
+    state_revenue_headline,
+    state_revenue_table,
+    top_categories,
+    top_categories_figure,
+    top_sellers,
+    top_sellers_figure,
+    trim_sparse_edges,
+)
 
 
 def make_pedidos(orders: list[tuple[str, float]]) -> pd.DataFrame:
@@ -267,7 +286,8 @@ def test_missing_category_is_unknown(catalogo):
 def test_ranking_headlines(catalogo):
     assert top_sellers_figure(top_sellers(catalogo)).layout.title.text == "The top 3 sellers bring 100.0 % of revenue"
     assert top_sellers_figure(top_sellers(catalogo)).layout.title.subtitle.text == "The best one alone: 60.0 %"
-    assert top_sellers_figure(top_sellers(catalogo, n=2)).layout.title.text == "The top 2 sellers bring 90.0 % of revenue"
+    top_two = top_sellers_figure(top_sellers(catalogo, n=2))
+    assert top_two.layout.title.text == "The top 2 sellers bring 90.0 % of revenue"
     only = top_categories_figure(top_categories(make_catalogo([("S1", "toys", 10.0)])))
     assert only.layout.title.text == "The only category in this selection brings all the revenue"
 
@@ -287,6 +307,15 @@ def test_category_labels_are_readable_and_table_follows_the_bars(catalogo):
     assert top_categories_figure(categories).data[0].y == ("bed bath table",)
     table = ranking_table(top_sellers(catalogo), "Seller")
     assert table.loc["S1"].tolist() == ["R$ 600", "60.0 %", "2"]
+
+
+def test_rankings_with_zero_revenue_have_zero_shares():
+    free_items = make_catalogo([("S1", "toys", 0.0), ("S2", "auto", 0.0)])
+
+    sellers = top_sellers(free_items)
+
+    assert sellers["share"].tolist() == [0.0, 0.0]
+    assert top_sellers_figure(sellers).layout.title.text == "The top 2 sellers bring 0.0 % of revenue"
 
 
 # --- T33: map of Brazil ---
@@ -321,4 +350,5 @@ def test_map_follows_the_state_filter(mini_geojson):
 def test_map_headline_names_the_biggest_market(mini_geojson):
     states = revenue_by_state(make_state_pedidos([("SP", 300.0), ("RJ", 100.0)]))
 
-    assert state_map_figure(states, mini_geojson).layout.title.text == "São Paulo is the biggest market, with 75.0 % of revenue"
+    title = state_map_figure(states, mini_geojson).layout.title.text
+    assert title == "São Paulo is the biggest market, with 75.0 % of revenue"

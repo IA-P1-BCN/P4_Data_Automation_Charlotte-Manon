@@ -200,6 +200,9 @@ MAP_SCALES = {
 }
 
 
+MAP_SUBTITLE = "Darker means more revenue; grey states have no order in this selection"
+
+
 def state_map_figure(states: pd.DataFrame, geojson: dict, theme: str = "light") -> go.Figure:
     """Choropleth of the revenue by state; states without any order in the selection stay in the context grey."""
     colors = colors_for(EMPHASIS_COLORS, theme)
@@ -213,17 +216,18 @@ def state_map_figure(states: pd.DataFrame, geojson: dict, theme: str = "light") 
             marker_line_width=0.5,
         ),
         go.Choropleth(
-            geojson=geojson, locations=list(states.index), z=states["revenue"], colorscale=MAP_SCALES.get(theme, MAP_SCALES["light"]),
+            geojson=geojson, locations=list(states.index), z=states["revenue"],
+            colorscale=MAP_SCALES.get(theme, MAP_SCALES["light"]),
             marker_line_color="white", marker_line_width=0.5,
             colorbar={"title": {"text": "Revenue (R$)"}, "tickprefix": "R$ ", "tickformat": "~s"},
-            customdata=list(zip(states["name"], states["revenue"].map(format_amount), states["share"].map(format_percent),
-                                states["orders"].map(format_count))),
-            hovertemplate=("<b>%{customdata[0]} (%{location})</b><br>Revenue: %{customdata[1]}<br>Share: %{customdata[2]}"
-                           "<br>Orders: %{customdata[3]}<extra></extra>"),
+            customdata=list(zip(states["name"], states["revenue"].map(format_amount),
+                                states["share"].map(format_percent), states["orders"].map(format_count))),
+            hovertemplate=("<b>%{customdata[0]} (%{location})</b><br>Revenue: %{customdata[1]}"
+                           "<br>Share: %{customdata[2]}<br>Orders: %{customdata[3]}<extra></extra>"),
         ),
     ])
     figure.update_layout(
-        title={"text": headline, "subtitle": {"text": "Darker means more revenue; grey states have no order in this selection"}},
+        title={"text": headline, "subtitle": {"text": MAP_SUBTITLE}},
         showlegend=False, height=520, margin={"t": 90, "b": 10},
     )
     figure.update_geos(fitbounds="locations", visible=False, bgcolor="rgba(0,0,0,0)")
@@ -378,7 +382,7 @@ SELLER_ID_LENGTH = 8
 
 
 def top_sellers(catalogo: pd.DataFrame, n: int = TOP_N) -> pd.DataFrame:
-    """The n sellers with the most revenue (sum of item price), indexed by seller_id, with their share of all revenue."""
+    """The n sellers with the most revenue (sum of item price), by seller_id, with their share of all revenue."""
     return top_by(catalogo, "seller_id", n)
 
 
@@ -394,7 +398,8 @@ def top_by(catalogo: pd.DataFrame, column: str, n: int) -> pd.DataFrame:
         .agg(revenue=("price", "sum"), items=("price", "size"))
         .sort_values("revenue", ascending=False, kind="stable")
     )
-    groups["share"] = groups["revenue"] / groups["revenue"].sum()
+    total = groups["revenue"].sum()
+    groups["share"] = groups["revenue"] / total if total > 0 else 0.0  # items priced 0: no NaN in the headline
     return groups.head(n)
 
 
