@@ -2,17 +2,9 @@
 
 Read this page next to the diagram. Goal: understand the whole project in under 10 minutes.
 
-The diagram is in two parts (steps 1 to 3, then steps 4 and 5), so each image stays readable.
+![Architecture: from the raw data to the dashboard](architecture-full.png)
 
-**Part 1: from the raw data to checked tables**
-
-![Architecture, part 1: steps 1 to 3](architecture-pipeline.png)
-
-**Part 2: from the CSV files to the screen**
-
-![Architecture, part 2: steps 4 and 5](architecture-dashboard.png)
-
-Sources: [`architecture-pipeline.mmd`](architecture-pipeline.mmd) and [`architecture-dashboard.mmd`](architecture-dashboard.mmd) (Mermaid; paste them in https://mermaid.live to zoom or edit).
+Source: [`architecture-full.mmd`](architecture-full.mmd) (Mermaid; paste it in https://mermaid.live to zoom or edit).
 
 ## The idea in one paragraph
 
