@@ -245,3 +245,10 @@ The grain validation SHALL run before any file is written, so a failed check lea
 #### Scenario: MySQL unreachable
 - **WHEN** the host is unknown or the MySQL container is stopped
 - **THEN** stderr shows `ERROR: Cannot reach MySQL.` and the exit code is 1, with no stack trace
+
+### Requirement: The 3 CSV files are replaced all together
+`main.py` SHALL write the 3 files to a temporary folder inside `output/`, check that each existing target can be opened for writing, and only then move them into place. If any step fails (disk error, file locked by another program, unwritable folder), the CSV files already in `output/` SHALL be left as they were, the temporary folder SHALL be removed, and `main.py` prints one `ERROR: Cannot write the CSV files ...` line and exits with code 1.
+
+#### Scenario: A target file is locked
+- **WHEN** `vendedores.csv` cannot be opened for writing (for example open in Excel on Windows)
+- **THEN** `pedidos.csv` and `catalogo_productos.csv` are not replaced either, and the exit code is 1
