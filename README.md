@@ -261,14 +261,14 @@ docker compose build dashboard
 docker compose up -d db
 docker compose ps
 ```
-Wait until `db` shows `healthy` (10 to 20 seconds). To check the connection:
+Wait until `db` shows `healthy` (10 to 20 seconds). On the very first start, `healthy` can appear a few seconds before MySQL accepts connections (it restarts once to finish its set-up): if the next command says it cannot connect, wait 10 seconds and run it again. To check the connection:
 ```bash
 docker compose exec db mysql -uroot -p
 ```
 Enter your `DB_PASSWORD`, then `SHOW DATABASES;` must list `olist`. Leave with `exit`. MySQL is also reachable from your machine (MySQL Workbench, etc.) on `localhost:3307`.
 
 **5. Load the Olist data**
-1. Download the dataset from Kaggle and unzip it into `kaggle/` (git-ignored). The 9 CSV files must sit directly in `kaggle/`, not in a subfolder.
+1. Download the dataset from Kaggle and unzip it into a `kaggle/` folder at the root of the project (it does not exist after a clone: create it; it is git-ignored). The 9 CSV files must sit directly in `kaggle/`, not in a subfolder.
 2. Run the loading script (about 1 to 2 minutes; it drops and recreates the 9 tables, so it is safe to re-run, but any index or key added by hand to these tables is lost: add them in a script or a `queries/` file you can replay):
    ```bash
    docker compose run --rm etl python -m scripts.load_olist
