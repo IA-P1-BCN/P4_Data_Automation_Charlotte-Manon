@@ -269,10 +269,13 @@ Enter your `DB_PASSWORD`, then `SHOW DATABASES;` must list `olist`. Leave with `
    ```
 3. Check: `SELECT COUNT(*) FROM orders;` returns 99,441.
 
-**6. Generate the CSV files** *(available with task T20)*
+**6. Generate the CSV files**
 ```bash
 docker compose run --rm etl
 ```
+You should see one `wrote ... .csv (N rows)` line per file, then `3/3 CSV generated`. The command exits with code `0`. On a problem it prints one `ERROR: ...` line and exits with code `1` (see Troubleshooting); no CSV is written if a grain check fails.
+
+Without Docker, from your machine: `DB_HOST=localhost DB_PORT=3307 uv run python main.py`.
 
 **7. Open the dashboard**
 ```bash
@@ -288,6 +291,9 @@ docker compose down -v     # also DELETES the database (data loaded in MySQL is 
 
 ### Troubleshooting
 - **`ERROR 1045 Access denied for user 'root'`**: MySQL keeps the password it was **first created** with, stored in a Docker volume. Changing `DB_PASSWORD` afterwards has no effect. Either use the old password, or recreate the database with `docker compose down -v` (it erases the data, so you must reload Olist).
+- **`ERROR: Configuration error. Missing environment variables: ...`** (from `python main.py`): fill the named variable in `.env` (see `.env.example`).
+- **`ERROR: Cannot reach MySQL.`**: start the database (`docker compose up -d db`). Running `python main.py` on your machine with `DB_HOST=db` fails with "Unknown MySQL server host 'db'": `db` only exists inside Docker, use `DB_HOST=localhost` and `DB_PORT=3307`.
+- **`ERROR: Validation failed, no CSV written.`**: a grain check of section 7 failed; the message says which one and by how much.
 - **Port 8501 or 3307 already in use**: stop the other program, or change the left-hand port in `docker-compose.yml`.
 - **Running Python directly on your machine** (outside Docker, with `uv sync` then `uv run ...`): set `DB_HOST=localhost` and `DB_PORT=3307` in `.env`.
 

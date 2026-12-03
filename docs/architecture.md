@@ -64,13 +64,31 @@ When a check fails the message says **which** check and **by how much**, for exa
 `revenue: SUM(payment_total) in pedidos is 35.00, SUM(payment_value) in order_payments is 30.00 (difference +5.00)`.
 The caller must then stop **before** writing any CSV, so a wrong file never reaches the dashboard.
 
-### Step 4. Write the 3 CSV files (`main.py`, not written yet)
+### Step 4. Write the 3 CSV files (`main.py`, T20, done)
 
-`main.py` is **empty today** (ticket T20). It will be the single command of the project and do, in order: connect to MySQL, `build_datasets`, `validate_grain`, write `output/pedidos.csv`, `output/vendedores.csv`, `output/catalogo_productos.csv`, print `3/3 CSV generated`. On a connection error or a failed check it exits with a non-zero code.
+`main.py` is the **single command** of the project (`python main.py`, or `docker compose run --rm etl`). Its function `run()` does, in order:
 
-Until it exists, `dashboard/mock_data.py` writes **fake** CSV files with the same columns (rows start with `mock-`), so the dashboard could be built in parallel. The dashboard shows a banner when it detects mock data.
+1. build the database address with `get_db_url()` (`src/config.py`) and connect to MySQL;
+2. `build_datasets` (steps 2 and 3);
+3. `validate_grain`, **before** writing anything;
+4. write `output/pedidos.csv`, `output/vendedores.csv` and `output/catalogo_productos.csv` (`output/` is created if missing, no index column), one line per file with its row count;
+5. print `3/3 CSV generated in <folder>` and return `0`.
 
-> Important: today nothing calls `validate_grain` outside the tests. The safety net becomes real only when T20 wires it in.
+`run()` **returns** the exit code instead of calling `sys.exit` itself; only the last lines of the file do `sys.exit(run())`. That makes it easy to test without MySQL (`tests/test_main.py`).
+
+When something goes wrong, `run()` prints **one** `ERROR: ...` line on stderr (no stack trace) and returns `1`:
+
+| What fails | Exception caught | Message starts with |
+|---|---|---|
+| A `DB_*` variable is missing or `DB_PORT` is not a number | `ValueError` (from `get_db_url`) | `ERROR: Configuration error.` + the variable name |
+| MySQL is stopped, the host is unknown, the login is refused | `DatabaseError` (SQLAlchemy; its child `OperationalError` is covered too) | `ERROR: Cannot reach MySQL.` + the driver message |
+| A grain check fails (step 3) | `GrainValidationError` | `ERROR: Validation failed, no CSV written.` + which check and by how much |
+
+`GrainValidationError` is a kind of `ValueError`, so its `except` must stay **above** the `ValueError` one.
+
+Until the dashboard reads the real files (T21, T34), `dashboard/mock_data.py` writes **fake** CSV files with the same columns (rows start with `mock-`). The dashboard shows a banner when it detects mock data.
+
+> The safety net is now real: `validate_grain` runs on every `python main.py`, and a failed check leaves `output/` untouched.
 
 ### Step 5. The dashboard (`dashboard/`, Streamlit, http://localhost:8501)
 
@@ -101,7 +119,7 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 | The 3 SQL queries | T14, T16, T17 | done |
 | `extract`, `transform`, `build_datasets` | T18 | done |
 | `validate_grain` | T19 | done (PR #115 merged) |
-| `main.py`, error handling, CSV writing | T20 | planned (OpenSpec written), no code yet |
+| `main.py`, error handling, CSV writing | T20 | done (3 CSV written on the real database, 111 tests pass) |
 | First real CSV files into the dashboard | T21, T34 | planned (OpenSpec written), no code yet |
 | README: ETL and automation explanation | T22 | planned (OpenSpec written), no code yet |
 | Dashboard | T23 to T33, T37 to T39 | done, on the mock data until T21 and T34 bring the real CSV files |
@@ -110,4 +128,4 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 
 - Dashboard: `docker compose up dashboard`, then open http://localhost:8501.
 - Tests: `uv run pytest`. Lint: `uv run ruff check src tests dashboard scripts main.py`.
-- Real ETL: `docker compose run --rm etl` (it will do something only once T20 is done).
+- Real ETL: `docker compose run --rm etl`, or `DB_HOST=localhost DB_PORT=3307 uv run python main.py` from your machine (`DB_HOST=db` in `.env` only works inside Docker). Exit code `0` = success, `1` = failure.
