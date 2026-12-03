@@ -14,7 +14,7 @@ from kpis import format_percent
 ON_TIME, LATE = "On time", "Late"
 BAND_LABELS = ("Up to 7 days", "8–14 days", "15–21 days", "22 days or more")
 BAND_EDGES = (7, 14, 21)  # last day of the first three bands
-MIN_STATE_ORDERS = 100  # delivered orders a state needs for its late rate to be shown (to confirm on real data)
+MIN_STATE_ORDERS = 100  # delivered orders a state needs for its late rate to be shown (confirmed, T39 #130)
 MIN_COMPARISON_ORDERS = 30  # delivered orders with a review needed to compare on time and late
 SAME_SCORE_GAP = 0.05  # below this gap in points, on time and late score the same
 

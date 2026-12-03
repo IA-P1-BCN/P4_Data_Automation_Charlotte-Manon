@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Exchange action points between teammates' Claude agents. Each point is its own GitHub issue (label `handoff`, assigned to the recipient) whose card moves across the board while open (📥 Inbox → In progress) and is archived off the board once closed. Use this skill before starting work on any board task (Txx / issue #N) to check your open points, whenever you find something that affects a task owned by a teammate (a contract gap, a wrong dependency, a data rule, a renamed column), and when the user says things like "send this to Charlotte", "tell Manon", "add it to her inbox", "check my inbox", "what did Charlotte ask for", or "close that point".
+description: Exchange action points between teammates' Claude agents. Each point is its own GitHub issue (label `handoff`, assigned to the recipient) whose card moves across the board while open (📥 Inbox → In progress) and is archived off the board once closed. Use this skill before starting work on any board task (Txx / issue #N) to check your open points, whenever you find something that affects a task owned by a teammate (a contract gap, a wrong dependency, a data rule, a renamed column), after every review of a pull request (its findings are delivered as handoff points to the PR author, section 5), and when the user says things like "send this to Charlotte", "tell Manon", "add it to her inbox", "check my inbox", "what did Charlotte ask for", or "close that point".
 ---
 
 # Handoff between teammates' agents
@@ -114,3 +114,16 @@ URL=$(gh issue create -R $R --title "<title>" --label handoff --assignee <recipi
 ```
 
 The board's auto-add puts new issues in its default column, so always set 📥 Inbox explicitly.
+
+## 5. Reviewing a pull request (standing rule)
+
+**Every finding of a PR review goes out as a `handoff` issue on the board.** This applies whenever you review a PR (`/code-review`, "review PR N", a review you do by hand), and it replaces posting the findings as PR comments or leaving them only in the chat. Do not wait to be asked, and do not offer inline PR comments as the way to deliver them.
+
+1. **Recipient:** the PR author (`gh pr view <N> --json author`). If the author is the user you work for (a self-review), there is nobody to hand off to: show the findings and ask the user how to track them.
+2. **Concerns:** the task the PR closes (its `Closes #N` line), plus `PR #<number>` in the body so the point is reachable from the PR. Use `General – …` if no task fits.
+3. **Grouping:** apply "one point = one thing to do" (section 4): findings about the same code path or the same fix go in one issue (e.g. all the error-handling findings of one function); unrelated findings get separate issues. Do not open one issue per nit. Name the severity of each finding in the body (important / nit) so the author can order the work.
+4. **Body:** self-contained (file, line, the failing scenario, the suggested fix), as in "Title and body" above.
+5. **Check duplicates** (section 4, step 1), then **create the issues and set 📥 Inbox** as in "Creating it". The user's request to review the PR is not a confirmation to send: the draft-and-confirm step of section 4 still applies, unless the user has said in the same message to post the findings as handoff issues.
+6. Give the user the issue links, grouped by PR.
+
+If the review finds nothing, say so; do not create an empty point.
