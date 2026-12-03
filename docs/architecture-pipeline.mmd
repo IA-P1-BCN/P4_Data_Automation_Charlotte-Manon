@@ -1,5 +1,5 @@
 %% PART 1 of 2: from the raw data to checked tables (steps 1 to 3). Part 2: architecture-dashboard.mmd
-%% Legend: green = data, blue = Python code, yellow = not written yet (T20), red = stop.
+%% Legend: green = data, blue = Python code, yellow = hand-over to part 2, red = stop.
 %% Render: paste into https://mermaid.live
 %%{init: {'theme':'base','themeVariables':{'fontSize':'18px','textColor':'#000000','lineColor':'#333333','edgeLabelBackground':'#ffffff','primaryTextColor':'#000000','clusterBkg':'#ffffff'}}}%%
 flowchart TD
@@ -31,6 +31,7 @@ flowchart TD
         BAD(["One check fails:<br/>GrainValidationError says<br/>WHICH check and by HOW MUCH.<br/>Nothing is written. The ETL stops."])
         F1 --> F2 --> F3 --> F4
         F4 -->|"a check fails"| BAD
+        BAD -->|"main.py prints ERROR on stderr<br/>and exits with code 1"| EXIT(["exit code 1"])
     end
     S2 -->|"3 raw tables"| F1
     DB -.->|"check 4 asks the database<br/>for the real total of payments"| F4
@@ -45,7 +46,7 @@ flowchart TD
     class K,DB data
     class L,F1,F2,F3,CFG,Q1,Q2,Q3 code
     class F4 safety
-    class BAD stop
+    class BAD,EXIT stop
     class NEXT todo
     style S1 fill:#fdf2ff,stroke:#999,color:#000
     style S2 fill:#effffd,stroke:#999,color:#000

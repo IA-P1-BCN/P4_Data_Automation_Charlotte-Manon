@@ -1,11 +1,13 @@
 %% PART 2 of 2: from the checked tables to the screen (steps 4 and 5). Part 1: architecture-pipeline.mmd
-%% Legend: green = data, blue = Python code, yellow = not written yet (T20).
+%% Legend: green = data, blue = Python code, yellow = hand-over from part 1.
 %% Render: paste into https://mermaid.live
 %%{init: {'theme':'base','themeVariables':{'fontSize':'18px','textColor':'#000000','lineColor':'#333333','edgeLabelBackground':'#ffffff','primaryTextColor':'#000000','clusterBkg':'#ffffff'}}}%%
 flowchart TD
     FROM(["From part 1: build_datasets,<br/>then validate_grain says OK"])
-    M["main.py  - T20, EMPTY for now<br/>the single command: python main.py<br/>will call build_datasets, then validate_grain,<br/>then save the 3 files, then print 3/3 CSV generated"]
+    M["main.py  - T20, done<br/>the single command: python main.py<br/>run() calls build_datasets, then validate_grain,<br/>then saves the 3 files, prints 3/3 CSV generated, returns 0"]
+    ERR(["Any failure (missing .env variable, MySQL unreachable,<br/>failed grain check): one ERROR line on stderr,<br/>exit code 1, no CSV written"])
     FROM --> M
+    M -.->|"on failure"| ERR
 
     subgraph S4["STEP 4 - 3 CSV files, the contract between the two halves"]
         direction TB
@@ -38,7 +40,8 @@ flowchart TD
     classDef stop fill:#f8d7da,stroke:#b02a37,color:#000
     classDef safety fill:#cfe2ff,stroke:#084298,stroke-width:4px,color:#000
     class O data
-    class A,KP,CH,DL,TB1,MOCK,CI code
-    class M todo
+    class A,KP,CH,DL,TB1,MOCK,CI,M code
+    class FROM todo
+    class ERR stop
     style S4 fill:#eefcff,stroke:#999,color:#000
     style S5 fill:#f1fff5,stroke:#999,color:#000

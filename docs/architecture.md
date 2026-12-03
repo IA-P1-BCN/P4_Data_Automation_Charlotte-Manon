@@ -64,13 +64,37 @@ When a check fails the message says **which** check and **by how much**, for exa
 `revenue: SUM(payment_total) in pedidos is 35.00, SUM(payment_value) in order_payments is 30.00 (difference +5.00)`.
 The caller must then stop **before** writing any CSV, so a wrong file never reaches the dashboard.
 
-### Step 4. Write the 3 CSV files (`main.py`, not written yet)
+### Step 4. Write the 3 CSV files (`main.py`, T20, done)
 
-`main.py` is **empty today** (ticket T20). It will be the single command of the project and do, in order: connect to MySQL, `build_datasets`, `validate_grain`, write `output/pedidos.csv`, `output/vendedores.csv`, `output/catalogo_productos.csv`, print `3/3 CSV generated`. On a connection error or a failed check it exits with a non-zero code.
+`main.py` is the **single command** of the project (`python main.py`, or `docker compose run --rm etl`). Its function `run()` does, in order:
 
-Until it exists, `dashboard/mock_data.py` writes **fake** CSV files with the same columns (rows start with `mock-`), so the dashboard could be built in parallel. The dashboard shows a banner when it detects mock data.
+1. build the database address with `get_db_url()` (`src/config.py`) and connect to MySQL;
+2. `build_datasets` (steps 2 and 3);
+3. `validate_grain`, **before** writing anything;
+4. write `output/pedidos.csv`, `output/vendedores.csv` and `output/catalogo_productos.csv` (`output/` is created if missing, no index column), one line per file with its row count;
+5. print `3/3 CSV generated in <folder>` and return `0`.
 
-> Important: today nothing calls `validate_grain` outside the tests. The safety net becomes real only when T20 wires it in.
+`run()` **returns** the exit code instead of calling `sys.exit` itself; only the last lines of the file do `sys.exit(run())`. That makes it easy to test without MySQL (`tests/test_main.py`).
+
+When something goes wrong, `run()` prints **one** `ERROR: ...` line on stderr (no stack trace) and returns `1`:
+
+| What fails | Exception caught | Message starts with |
+|---|---|---|
+| A `DB_*` variable is missing or `DB_PORT` is not a number | `ValueError` (from `get_db_url`) | `ERROR: Configuration error.` + the variable name |
+| `DB_*` values cannot become a connection URL, or the MySQL driver is missing | `ArgumentError`, `ImportError` (from `create_engine`) | `ERROR: Invalid database settings.` |
+| MySQL is stopped, the host is unknown, the login is refused | `OperationalError`, or a `DatabaseError` whose MySQL error number is a connection one (2002, 2003, 2005, 2006, 2013, 1045, 1049) | `ERROR: Cannot reach MySQL.` + the driver message |
+| MySQL answers but a query fails (e.g. table missing because Olist is not loaded) | any other `DatabaseError` | `ERROR: The database query failed. Is Olist loaded?` |
+| A grain check fails (step 3) | `GrainValidationError` | `ERROR: Validation failed, no CSV written.` + which check and by how much |
+| A file cannot be written (open in Excel, read-only folder) | `OSError` | `ERROR: Cannot write the CSV files ...` |
+| Anything else | `Exception` (last net) | `ERROR: Unexpected error (<type>): ...` |
+
+`ValueError` is caught only around `get_db_url()`, so an error raised later (e.g. by pandas) is never mislabelled as a configuration problem. The engine created by `run()` is closed (`dispose`) in a `finally`.
+
+**The files are replaced all together.** The 3 CSV files are first written into a temporary folder inside `output/`; before moving them in, `run()` checks that each existing target can be opened for writing (a file open in Excel on Windows cannot). Only then are they renamed into place. So a failure never leaves a new `pedidos.csv` next to an old `vendedores.csv`, which the dashboard would read as consistent data.
+
+Until the dashboard reads the real files (T21, T34), `dashboard/mock_data.py` writes **fake** CSV files with the same columns (rows start with `mock-`). The dashboard shows a banner when it detects mock data.
+
+> The safety net is now real: `validate_grain` runs on every `python main.py`, and a failed check leaves `output/` untouched.
 
 ### Step 5. The dashboard (`dashboard/`, Streamlit, http://localhost:8501)
 
@@ -101,7 +125,7 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 | The 3 SQL queries | T14, T16, T17 | done |
 | `extract`, `transform`, `build_datasets` | T18 | done |
 | `validate_grain` | T19 | done (PR #115 merged) |
-| `main.py`, error handling, CSV writing | T20 | planned (OpenSpec written), no code yet |
+| `main.py`, error handling, CSV writing | T20 | done (3 CSV written on the real database, 111 tests pass) |
 | First real CSV files into the dashboard | T21, T34 | planned (OpenSpec written), no code yet |
 | README: ETL and automation explanation | T22 | planned (OpenSpec written), no code yet |
 | Dashboard | T23 to T33, T37 to T39 | done, on the mock data until T21 and T34 bring the real CSV files |
@@ -110,4 +134,4 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 
 - Dashboard: `docker compose up dashboard`, then open http://localhost:8501.
 - Tests: `uv run pytest`. Lint: `uv run ruff check src tests dashboard scripts main.py`.
-- Real ETL: `docker compose run --rm etl` (it will do something only once T20 is done).
+- Real ETL: `docker compose run --rm etl`, or from your machine `uv run python main.py` with `DB_HOST=localhost` and `DB_PORT=3307` in `.env` (`DB_HOST=db` only works inside Docker; one-run forms for macOS and PowerShell are in the README, step 6). Exit code `0` = success, `1` = failure.
