@@ -1,9 +1,13 @@
 import pandas as pd
 import pytest
-from sqlalchemy.exc import DatabaseError, OperationalError
+from sqlalchemy.exc import ArgumentError, DatabaseError, OperationalError, ProgrammingError
 
 import main
 from src.olist_ETL import GrainValidationError
+
+
+class _DriverError(Exception):
+    errno = 2005  # what mysql-connector sets for "Unknown MySQL server host"
 
 
 def _fake_datasets():
@@ -83,7 +87,7 @@ def test_run_missing_env_variable_returns_1_and_names_it(monkeypatch, tmp_path, 
 def test_run_unknown_host_error_is_also_a_clear_message(monkeypatch, tmp_path, capsys):
     # the real driver raised DatabaseError (parent of OperationalError) for "Unknown MySQL server host"
     def boom(engine):
-        raise DatabaseError("SELECT 1", {}, Exception("Unknown MySQL server host 'db'"))
+        raise DatabaseError("SELECT 1", {}, _DriverError("Unknown MySQL server host 'db'"))
 
     monkeypatch.setattr(main, "build_datasets", boom)
 
@@ -141,3 +145,93 @@ def test_run_unwritable_target_is_detected_before_any_file_is_replaced(ok_pipeli
     assert code == 1
     assert (tmp_path / "pedidos.csv").read_text() == "old"  # pedidos was NOT replaced first
     assert "Cannot write" in capsys.readouterr().err
+
+
+def test_run_pandas_error_is_not_reported_as_a_configuration_error(monkeypatch, tmp_path, capsys):
+    def boom(engine):
+        raise ValueError("could not convert string to float: 'abc'")
+
+    monkeypatch.setattr(main, "build_datasets", boom)
+
+    code = main.run(engine=object(), output_dir=tmp_path)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "Configuration error" not in err
+    assert "Unexpected error (ValueError)" in err
+    assert "could not convert" in err
+
+
+def test_run_missing_table_says_to_load_olist_not_that_mysql_is_unreachable(monkeypatch, tmp_path, capsys):
+    def boom(engine):
+        raise ProgrammingError("SELECT 1", {}, Exception("Table 'olist.orders' doesn't exist"))
+
+    monkeypatch.setattr(main, "build_datasets", boom)
+
+    code = main.run(engine=object(), output_dir=tmp_path)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "Cannot reach MySQL" not in err
+    assert "Is Olist loaded" in err
+
+
+def test_run_any_other_error_is_one_error_line_not_a_traceback(monkeypatch, tmp_path, capsys):
+    def boom(engine):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(main, "build_datasets", boom)
+
+    code = main.run(engine=object(), output_dir=tmp_path)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert err.startswith("ERROR: Unexpected error (RuntimeError)")
+    assert "Traceback" not in err
+
+
+def test_run_malformed_database_url_gives_a_clear_message(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(main, "get_db_url", lambda: "x")
+
+    def bad_engine(url):
+        raise ArgumentError("Could not parse SQLAlchemy URL")
+
+    monkeypatch.setattr(main, "create_engine", bad_engine)
+
+    code = main.run(output_dir=tmp_path)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "Invalid database settings" in err
+    assert "Traceback" not in err
+
+
+class _FakeEngine:
+    def __init__(self):
+        self.disposed = 0
+
+    def dispose(self):
+        self.disposed += 1
+
+
+def test_run_disposes_the_engine_it_created_even_on_failure(monkeypatch, tmp_path):
+    engine = _FakeEngine()
+    monkeypatch.setattr(main, "get_db_url", lambda: "x")
+    monkeypatch.setattr(main, "create_engine", lambda url: engine)
+
+    def boom(e):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(main, "build_datasets", boom)
+
+    main.run(output_dir=tmp_path)
+
+    assert engine.disposed == 1
+
+
+def test_run_does_not_dispose_an_engine_it_was_given(ok_pipeline, tmp_path):
+    engine = _FakeEngine()
+
+    main.run(engine=engine, output_dir=tmp_path)
+
+    assert engine.disposed == 0
