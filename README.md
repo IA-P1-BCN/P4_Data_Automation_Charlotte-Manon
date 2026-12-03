@@ -100,7 +100,7 @@ Main dataset: the 4 required KPIs and the time, geography and customers axes.
 | `purchase_year` | int | Year of purchase |
 | `purchase_month` | int | Month of purchase (1-12) |
 | `order_status` | string | Order status (delivered, canceled, ...) |
-| `payment_total` | float | Sum of all payments of the order (BRL), aggregated before joining |
+| `payment_total` | float | Sum of all payments of the order (BRL), aggregated before joining. NULL if the order has no payment row |
 | `delivery_days` | int, nullable | Days from purchase to delivery; empty if not delivered |
 | `is_late` | int 0/1, nullable | 1 if delivered after the estimated date; empty if not delivered |
 | `review_score` | float, nullable | Average review score of the order |
@@ -139,7 +139,7 @@ Categories axis. It contains year and state, so the dashboard filters apply.
 - **Filters and `vendedores`:** `vendedores` has no year or customer state column, so the dashboard filters do not apply to it. The top-sellers chart is built from `catalogo_productos` grouped by `seller_id` (it has `purchase_year` and `customer_state`). `vendedores` only feeds seller KPIs, which ignore the filters; the dashboard README says so.
 
 ### 5.5 Null and missing-value rules
-- `pedidos.payment_total` is **0** (never NULL) for an order with no payment row.
+- `pedidos.payment_total` is NULL (empty in the CSV) for an order with no payment row: a missing payment is not a free order. Olist has 1 such order. An order whose payments sum to 0 (vouchers) stays at 0.
 - `pedidos.review_score` and `vendedores.avg_review_score` are NULL when there is no review (we do not invent a score).
 - `pedidos.delivery_days` and `pedidos.is_late` are NULL when the order is not delivered.
 - `catalogo_productos.category_en` is never NULL: English name, else Portuguese name, else `'unknown'` (some products have no category and 2 categories have no translation).
@@ -151,9 +151,9 @@ Categories axis. It contains year and state, so the dashboard filters apply.
 
 | KPI | Calculation |
 |---|---|
-| Total revenue | sum of `payment_total` |
+| Total revenue | sum of `payment_total` (NULL is skipped) |
 | Number of orders | number of rows |
-| Average ticket | total revenue / number of orders |
+| Average ticket | total revenue / number of orders **with a payment** (`payment_total` not NULL) |
 | % late deliveries | mean of `is_late` over delivered orders |
 
 **Optional**
@@ -178,10 +178,16 @@ Categories axis. It contains year and state, so the dashboard filters apply.
 
 The ETL runs these checks **on every execution** and stops with a clear message (no CSV written) if one fails:
 
-1. `order_id` is unique in `pedidos`.
-2. `seller_id` is unique in `vendedores`.
-3. (`order_id`, `order_item_id`) is unique in `catalogo_productos`.
-4. `SUM(payment_total)` in `pedidos` equals `SUM(payment_value)` in `order_payments`.
+1. None of the 3 datasets is empty.
+2. Each dataset has exactly the columns of the contract ([section 5](#5-datasets-and-csv-contract)), in the same order.
+3. `order_id` is unique in `pedidos`.
+4. `seller_id` is unique in `vendedores`.
+5. (`order_id`, `order_item_id`) is unique in `catalogo_productos`.
+6. Fewer than 1% of orders have an empty `payment_total` (a load without payments would show up here).
+7. `SUM(payment_total)` in `pedidos` equals `SUM(payment_value)` in `order_payments`.
+8. `SUM(price)` in `catalogo_productos` and `SUM(revenue)` in `vendedores` both equal `SUM(price)` in `order_items` (an item lost by a join would lower seller and category revenue).
+
+Sums are compared in whole **cents**, so float rounding never causes a false failure.
 
 ## 8. Project structure
 
@@ -239,8 +245,8 @@ Open `.env` and choose a simple `DB_PASSWORD`. This is the password MySQL will b
 
 | Variable | Value | Meaning |
 |---|---|---|
-| `DB_HOST` | `db` | Name of the MySQL service (valid when the code runs inside Docker) |
-| `DB_PORT` | `3306` | MySQL port inside Docker |
+| `DB_HOST` | `localhost` | MySQL as seen from your machine. Inside Docker the `etl` service overrides it with `db`, so one `.env` works for both |
+| `DB_PORT` | `3307` | MySQL port as seen from your machine (inside Docker the `etl` service uses `3306`) |
 | `DB_USER` | `root` | |
 | `DB_PASSWORD` | your choice | Set at the **first** creation of the database |
 | `DB_NAME` | `olist` | Database created automatically |
@@ -275,7 +281,7 @@ docker compose run --rm etl
 ```
 You should see one `wrote ... .csv (N rows)` line per file, then `3/3 CSV generated`. The command exits with code `0`. On a problem it prints one `ERROR: ...` line and exits with code `1` (see Troubleshooting); no CSV is written if a grain check fails.
 
-Without Docker, from your machine: set `DB_HOST=localhost` and `DB_PORT=3307` in `.env` (works on every system), then `uv run python main.py`. To set them for one run only:
+Without Docker, from your machine: with `DB_HOST=localhost` and `DB_PORT=3307` in `.env` (step 2), just run `uv run python main.py`. If your `.env` still says `DB_HOST=db`, set them for one run only:
 - macOS / Linux: `DB_HOST=localhost DB_PORT=3307 uv run python main.py`
 - Windows PowerShell: `$env:DB_HOST='localhost'; $env:DB_PORT='3307'; uv run python main.py` (the values stay set in that PowerShell window)
 
@@ -283,7 +289,7 @@ Without Docker, from your machine: set `DB_HOST=localhost` and `DB_PORT=3307` in
 ```bash
 docker compose up dashboard
 ```
-Then open http://localhost:8501 (the page is empty until the dashboard is written). Stop with `Ctrl+C`.
+Then open http://localhost:8501 (it shows the dashboard of the CSV files in `output/`). Stop with `Ctrl+C`.
 
 **8. Stop everything**
 ```bash
@@ -294,13 +300,13 @@ docker compose down -v     # also DELETES the database (data loaded in MySQL is 
 ### Troubleshooting
 - **`ERROR 1045 Access denied for user 'root'`**: MySQL keeps the password it was **first created** with, stored in a Docker volume. Changing `DB_PASSWORD` afterwards has no effect. Either use the old password, or recreate the database with `docker compose down -v` (it erases the data, so you must reload Olist).
 - **`ERROR: Configuration error. Missing environment variables: ...`** (from `python main.py`): fill the named variable in `.env` (see `.env.example`).
-- **`ERROR: Cannot reach MySQL.`**: start the database (`docker compose up -d db`). Running `python main.py` on your machine with `DB_HOST=db` fails with "Unknown MySQL server host 'db'": `db` only exists inside Docker, use `DB_HOST=localhost` and `DB_PORT=3307`.
-- **`ERROR: Validation failed, no CSV written.`**: a grain check failed (the 4 checks of [section 7, Grain validation](#7-grain-validation)); the message says which one and by how much.
+- **`ERROR: Cannot reach MySQL.`**: start the database (`docker compose up -d db`). Running `python main.py` on your machine with `DB_HOST=db` fails with "Unknown MySQL server host 'db'": `db` only exists inside Docker: set `DB_HOST=localhost` and `DB_PORT=3307` in `.env` (`docker compose run --rm etl` always uses `db`, whatever `.env` says).
+- **`ERROR: Validation failed, no CSV written.`**: a grain check failed (the 8 checks of [section 7, Grain validation](#7-grain-validation)); the message says which one and by how much.
 - **`ERROR: The database query failed. Is Olist loaded?`**: MySQL answers but a table is missing: load the data (steps 1 to 5 above).
 - **`ERROR: Invalid database settings.`**: `DB_*` in `.env` cannot be turned into a connection URL (a typo, or a password with special characters): check the values.
 - **`ERROR: Cannot write the CSV files ...`**: a file of `output/` is open in another program (Excel, for example), or the folder is not writable. Close it and run again: the old CSV files are kept, the 3 files are replaced only when all 3 were written.
 - **`ERROR: Unexpected error (...)`**: any other problem, shown as one line (type and message); send it to the pipeline owner.
-- **Port 8501 or 3307 already in use**: stop the other program, or change the left-hand port in `docker-compose.yml`.
+- **Port 8501 or 3307 already in use**: stop the other program, or change the port after `127.0.0.1:` in `docker-compose.yml`. Both ports are open on your machine only, not on the network.
 - **Running Python directly on your machine** (outside Docker, with `uv sync` then `uv run ...`): set `DB_HOST=localhost` and `DB_PORT=3307` in `.env`.
 
 ### Working with dependencies
@@ -316,7 +322,7 @@ MySQL (Olist loaded)  →  queries/*.sql  →  validation  →  output/*.csv  �
 
 1. **Extract.** `main.py` connects to MySQL with the `DB_*` values of `.env` and runs the 3 SQL files of `queries/` (`pedidos.sql`, `vendedores.sql`, `catalogo_productos.sql`). Each query returns one table at the grain of [section 4](#4-grain) and applies the null rules of [section 5.5](#55-null-and-missing-value-rules) (for example `COALESCE` for `category_en`).
 2. **Transform.** `src/olist_ETL.py` only does light typing: dates become real dates, and `delivery_days` and `is_late` keep their NULLs as integers.
-3. **Validate.** The 4 grain checks of [section 7](#7-grain-validation) run on every execution, **before anything is written**. They protect the KPIs: a duplicated key or a payment total that does not match `order_payments` would silently inflate revenue, so the ETL stops instead of producing wrong numbers.
+3. **Validate.** The grain and contract checks of [section 7](#7-grain-validation) run on every execution, **before anything is written**. They protect the KPIs: a duplicated key or a payment total that does not match `order_payments` would silently inflate revenue, so the ETL stops instead of producing wrong numbers.
 4. **Load.** The 3 files are first written to a temporary folder inside `output/`, then moved into place together. If a write fails, the previous CSV files are left untouched, so the dashboard never sees a mix of old and new files.
 5. **Report.** `main.py` prints one `wrote ... .csv (N rows)` line per file and `3/3 CSV generated`, and exits with code `0`.
 

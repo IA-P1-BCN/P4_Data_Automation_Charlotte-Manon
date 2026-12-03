@@ -1,9 +1,6 @@
 import os
 
-from dotenv import load_dotenv
 from sqlalchemy.engine import URL
-
-load_dotenv()
 
 _REQUIRED = ["DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME"]
 

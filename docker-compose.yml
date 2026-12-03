@@ -5,7 +5,8 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
       MYSQL_DATABASE: ${DB_NAME}
     ports:
-      - "3307:3306" # host 3307 so it never clashes with a MySQL installed locally
+      # host 3307 so it never clashes with a local MySQL; 127.0.0.1 so only your machine can reach it
+      - "127.0.0.1:3307:3306"
     volumes:
       - db_data:/var/lib/mysql
     healthcheck:
@@ -17,8 +18,12 @@ services:
   # On demand: `docker compose run --rm etl`
   etl:
     build: .
+    image: p4-olist # same image as the dashboard: built once, shared
     command: python main.py
     env_file: .env
+    environment: # inside Docker the database is the `db` service; this wins over `.env`, which keeps the host values
+      DB_HOST: db
+      DB_PORT: "3306"
     depends_on:
       db:
         condition: service_healthy
@@ -33,9 +38,10 @@ services:
 
   dashboard:
     build: .
+    image: p4-olist
     command: streamlit run dashboard/app.py --server.address 0.0.0.0 --server.port 8501
     ports:
-      - "8501:8501"
+      - "127.0.0.1:8501:8501" # only your machine, the dashboard has no login
     volumes:
       - ./output:/app/output:ro
       - ./dashboard:/app/dashboard

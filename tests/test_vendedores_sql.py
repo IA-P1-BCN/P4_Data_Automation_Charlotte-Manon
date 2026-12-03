@@ -5,11 +5,10 @@ import pytest
 from sqlalchemy import create_engine, text
 
 from src.config import get_db_url
+from src.olist_ETL import CONTRACT_COLUMNS as CONTRACT
 
 SQL_FILE = Path(__file__).parent.parent / "queries" / "vendedores.sql"
-CONTRACT_COLUMNS = [
-    "seller_id", "seller_state", "n_orders", "n_items", "revenue", "avg_review_score",
-]
+CONTRACT_COLUMNS = CONTRACT["vendedores"]
 
 
 @pytest.fixture(scope="module")

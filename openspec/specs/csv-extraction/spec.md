@@ -81,8 +81,8 @@ The result SHALL have, in this order, the columns of README section 5.1: `order_
 - **WHEN** `pedidos.sql` runs
 - **THEN** the columns are exactly the 11 above, in that order
 
-### Requirement: payment_total is the sum of payments and never NULL
-`payment_total` SHALL be the sum of `payment_value` of the order, and 0 (never NULL) when the order has no payment row.
+### Requirement: payment_total is the sum of payments, NULL without payment
+`payment_total` SHALL be the sum of `payment_value` of the order, and NULL when the order has no payment row. An order whose payments sum to 0 (vouchers) keeps 0.
 
 #### Scenario: Revenue check
 - **WHEN** `payment_total` is summed over all rows
@@ -90,7 +90,7 @@ The result SHALL have, in this order, the columns of README section 5.1: `order_
 
 #### Scenario: Order without payment
 - **WHEN** an order has no row in `order_payments`
-- **THEN** its `payment_total` is 0, not NULL
+- **THEN** its `payment_total` is NULL, not 0
 
 ### Requirement: review_score is NULL without review
 `review_score` SHALL be the average score of the order's reviews, and NULL when the order has no review (no score is invented).
@@ -100,10 +100,14 @@ The result SHALL have, in this order, the columns of README section 5.1: `order_
 - **THEN** its `review_score` is NULL
 
 ### Requirement: delivery fields are NULL when not delivered
-`delivery_days` SHALL be the number of days from purchase to customer delivery, and `is_late` SHALL be 1 if the delivery date is after the estimated date (compared as dates, not timestamps, so a delivery on the estimated day is on time) and 0 otherwise. Both SHALL be NULL when the order has no delivery date.
+`delivery_days` SHALL be the number of days from purchase to customer delivery, and `is_late` SHALL be 1 if the delivery date is after the estimated date (compared as dates, not timestamps, so a delivery on the estimated day is on time) and 0 otherwise. Both SHALL be NULL unless the order status is `delivered` and it has a delivery date.
 
 #### Scenario: Order not delivered
 - **WHEN** an order has no `order_delivered_customer_date`
+- **THEN** its `delivery_days` and `is_late` are NULL
+
+#### Scenario: Canceled order with a delivery date
+- **WHEN** an order is `canceled` but has an `order_delivered_customer_date`
 - **THEN** its `delivery_days` and `is_late` are NULL
 
 ### Requirement: catalogo_productos.sql returns one row per sold item
@@ -128,7 +132,7 @@ The result SHALL have, in this order, the columns of README section 5.3: `order_
 - **THEN** its `category_en` is the Portuguese name, or `'unknown'` if the product has no category, and never NULL
 
 ### Requirement: The database settings are read from .env in src/config.py
-`src/config.py` SHALL expose `get_db_url()`, which reads `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` and `DB_NAME` (from `.env` through python-dotenv, or from the environment) and returns the SQLAlchemy `mysql+mysqlconnector` connection URL. No credential is written in the code. A password containing special characters SHALL be escaped by `sqlalchemy.engine.URL.create`, not concatenated.
+`src/config.py` SHALL expose `get_db_url()`, which reads `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` and `DB_NAME` from the environment and returns the SQLAlchemy `mysql+mysqlconnector` connection URL. Importing `src.config` SHALL NOT read `.env`: the entry points (`main.py`, `scripts/load_olist.py`) call `load_dotenv()` when they start. No credential is written in the code. A password containing special characters SHALL be escaped by `sqlalchemy.engine.URL.create`, not concatenated.
 
 #### Scenario: URL built from the 5 variables
 - **WHEN** the 5 variables are set
@@ -252,3 +256,14 @@ The grain validation SHALL run before any file is written, so a failed check lea
 #### Scenario: A target file is locked
 - **WHEN** `vendedores.csv` cannot be opened for writing (for example open in Excel on Windows)
 - **THEN** `pedidos.csv` and `catalogo_productos.csv` are not replaced either, and the exit code is 1
+
+### Requirement: The loading script checks every table
+`scripts/load_olist.py` SHALL compare, after loading each table, the number of rows in MySQL with the number of rows of the CSV, and SHALL report a missing CSV file or a failed load as one `ERROR:` line with exit code 1, never a traceback.
+
+#### Scenario: Table shorter than the CSV
+- **WHEN** MySQL holds fewer rows than the CSV after loading a table
+- **THEN** the script stops with an error naming the table and both counts
+
+#### Scenario: Kaggle file missing
+- **WHEN** a CSV file is not in `kaggle/`
+- **THEN** the script prints one `ERROR:` line naming the file and exits with code 1

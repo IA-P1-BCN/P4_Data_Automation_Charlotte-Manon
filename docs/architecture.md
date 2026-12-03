@@ -22,7 +22,7 @@ Kaggle CSV -> MySQL -> 3 SQL queries -> Python (clean + check) -> 3 CSV -> dashb
 |---|---|
 | `scripts/load_olist.py` | Reads the 9 files of `kaggle/` and copies each one into a MySQL table (`orders`, `order_items`, `order_payments`, `customers`, ...). |
 | `src/config.py` | `get_db_url()` reads `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` from `.env` and builds the database address. Everything that talks to MySQL uses it. |
-| `docker-compose.yml` | Starts the `db` service (MySQL 8.4). On your machine it is reachable on port **3307**. |
+| `docker-compose.yml` | Starts the `db` service (MySQL 8.4). On your machine it is reachable on port **3307** (bound to `127.0.0.1`, not the network). |
 
 ### Step 2. Ask the database 3 questions (done)
 
@@ -45,12 +45,13 @@ Each SQL file answers one question. The sentence "one line = one ___" is the **g
 | `build_datasets(engine)` | the database | a dictionary `{"pedidos": ..., "vendedores": ..., "catalogo_productos": ...}` (extract + transform for each query) |
 | `validate_grain(datasets, engine)` | that dictionary and the database | nothing if all is well, otherwise raises `GrainValidationError` |
 
-`validate_grain` is the safety net (ticket T19). It runs 4 checks on every run:
+`validate_grain` is the safety net (ticket T19). It runs these checks on every run (same list as README section 7):
 
-1. `order_id` is unique in `pedidos`.
-2. `seller_id` is unique in `vendedores`.
-3. (`order_id`, `order_item_id`) is unique in `catalogo_productos`.
-4. `SUM(payment_total)` in `pedidos` equals `SUM(payment_value)` in the `order_payments` table (difference allowed: 1 cent). If `order_payments` is empty it also raises an error.
+1. No dataset is empty.
+2. Each dataset has exactly the columns of the CSV contract, in order (`CONTRACT_COLUMNS` in `src/olist_ETL.py`).
+3. `order_id` is unique in `pedidos`, `seller_id` in `vendedores`, (`order_id`, `order_item_id`) in `catalogo_productos`.
+4. Fewer than 1% of orders have an empty `payment_total` (`MAX_UNPAID_SHARE`).
+5. `SUM(payment_total)` in `pedidos` equals `SUM(payment_value)` in `order_payments`; `SUM(price)` in `catalogo_productos` and `SUM(revenue)` in `vendedores` equal `SUM(price)` in `order_items`. Sums are compared in whole cents (no tolerance). If a source table is empty it raises an error.
 
 When a check fails the message says **which** check and **by how much**, for example:
 `revenue: SUM(payment_total) in pedidos is 35.00, SUM(payment_value) in order_payments is 30.00 (difference +5.00)`.
@@ -126,4 +127,4 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 
 - Dashboard: `docker compose up dashboard`, then open http://localhost:8501.
 - Tests: `uv run pytest`. Lint: `uv run ruff check src tests dashboard scripts main.py`.
-- Real ETL: `docker compose run --rm etl`, or from your machine `uv run python main.py` with `DB_HOST=localhost` and `DB_PORT=3307` in `.env` (`DB_HOST=db` only works inside Docker; one-run forms for macOS and PowerShell are in the README, step 6). Exit code `0` = success, `1` = failure.
+- Real ETL: `docker compose run --rm etl`, or from your machine `uv run python main.py` with `DB_HOST=localhost` and `DB_PORT=3307` in `.env` (the `etl` service always uses `DB_HOST=db` and `DB_PORT=3306` inside Docker; one-run forms for macOS and PowerShell are in the README, step 6). Exit code `0` = success, `1` = failure.
