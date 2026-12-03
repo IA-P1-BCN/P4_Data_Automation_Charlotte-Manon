@@ -90,10 +90,11 @@ def _check_revenue(
     datasets: dict[str, pd.DataFrame], engine: Engine, name: str, column: str, source: str, source_column: str
 ) -> None:
     """The sum of a money column must equal the sum in the source table, compared in whole cents."""
-    # cents are integers: float sums of 100k amounts are never exact, so no tolerance is needed
+    # cents are integers: float sums of 100k amounts are never exact, so no tolerance is needed.
+    # Both sides round each amount to the cent first, so a sub-cent amount cannot make a correct load differ.
     got = int((datasets[name][column] * 100).round().sum())
     with engine.connect() as conn:
-        expected = conn.execute(text(f"SELECT ROUND(SUM({source_column}) * 100) FROM {source}")).scalar()
+        expected = conn.execute(text(f"SELECT SUM(ROUND({source_column} * 100)) FROM {source}")).scalar()
     if expected is None:  # SUM of an empty table is NULL
         raise GrainValidationError(f"revenue: {source} is empty, nothing to check against")
     expected = int(expected)

@@ -264,3 +264,14 @@ def test_a_duplicated_join_makes_validate_grain_fail():
 
 def test_validate_grain_passes_on_the_real_olist_database(engine):
     validate_grain(build_datasets(engine), engine)  # skipped without MySQL
+
+
+def test_revenue_check_rounds_each_amount_to_the_cent_on_both_sides(payments_engine):
+    datasets = _valid_datasets()
+    # 3 sub-cent amounts: each rounds to 0 cents, but their float sum (0.012) would round to 1 cent
+    datasets["pedidos"] = _frame("pedidos", order_id=["a", "b", "c"], payment_total=[0.004] * 3)
+    with payments_engine.begin() as conn:
+        conn.execute(text("DELETE FROM order_payments"))
+        conn.execute(text("INSERT INTO order_payments VALUES ('a', 0.004), ('b', 0.004), ('c', 0.004)"))
+
+    validate_grain(datasets, payments_engine)  # must not raise

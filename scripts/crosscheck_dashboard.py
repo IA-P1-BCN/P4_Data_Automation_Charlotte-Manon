@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
 from dashboard import kpis
@@ -49,6 +50,7 @@ def dashboard_figures(pedidos: pd.DataFrame) -> dict[str, float]:
 
 
 def main() -> int:
+    load_dotenv()  # read .env here, src.config no longer does it at import
     pedidos = pd.read_csv(OUTPUT_DIR / "pedidos.csv")
     engine = create_engine(get_db_url())
     try:
