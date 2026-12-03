@@ -1,4 +1,3 @@
-import math
 from pathlib import Path
 
 import pandas as pd
@@ -7,6 +6,20 @@ from sqlalchemy.engine import Engine
 
 QUERIES_DIR = Path(__file__).parent.parent / "queries"
 DATASETS = ["pedidos", "vendedores", "catalogo_productos"]
+
+# The CSV contract (README section 5): column names and order of each file
+CONTRACT_COLUMNS = {
+    "pedidos": [
+        "order_id", "customer_unique_id", "customer_state", "purchase_date", "purchase_year",
+        "purchase_month", "order_status", "payment_total", "delivery_days", "is_late",
+        "review_score",
+    ],
+    "vendedores": ["seller_id", "seller_state", "n_orders", "n_items", "revenue", "avg_review_score"],
+    "catalogo_productos": [
+        "order_id", "order_item_id", "category_en", "seller_id", "price", "freight_value",
+        "purchase_year", "customer_state",
+    ],
+}
 
 
 def extract(name: str, engine: Engine, queries_dir: Path = QUERIES_DIR) -> pd.DataFrame:
@@ -43,24 +56,63 @@ def _check_unique(datasets: dict[str, pd.DataFrame], name: str, key: list[str]) 
         )
 
 
-def _check_revenue(datasets: dict[str, pd.DataFrame], engine: Engine) -> None:
-    got = float(datasets["pedidos"]["payment_total"].sum())
-    with engine.connect() as conn:
-        expected = conn.execute(text("SELECT SUM(payment_value) FROM order_payments")).scalar()
-    if expected is None:  # SUM of an empty table is NULL
-        raise GrainValidationError("revenue: order_payments is empty, nothing to check against")
-    expected = float(expected)
-    if not math.isclose(got, expected, abs_tol=0.01):  # 1 cent: float sums are never exact
+def _check_not_empty(datasets: dict[str, pd.DataFrame]) -> None:
+    for name, df in datasets.items():
+        if df.empty:
+            raise GrainValidationError(f"{name}: no rows, the query returned nothing")
+
+
+def _check_columns(datasets: dict[str, pd.DataFrame]) -> None:
+    for name, df in datasets.items():
+        if list(df.columns) != CONTRACT_COLUMNS[name]:
+            raise GrainValidationError(
+                f"{name}: columns {list(df.columns)} do not match the contract "
+                f"{CONTRACT_COLUMNS[name]} (README section 5)"
+            )
+
+
+# An order with no payment row has payment_total NULL. Olist has 1 in 99,441 (0.001%), so a share above
+# 1% means the payments were not loaded.
+MAX_UNPAID_SHARE = 0.01
+
+
+def _check_unpaid_share(datasets: dict[str, pd.DataFrame]) -> None:
+    pedidos = datasets["pedidos"]
+    unpaid = int(pedidos["payment_total"].isna().sum())
+    if unpaid / len(pedidos) > MAX_UNPAID_SHARE:
         raise GrainValidationError(
-            f"revenue: SUM(payment_total) in pedidos is {got:.2f}, "
-            f"SUM(payment_value) in order_payments is {expected:.2f} "
-            f"(difference {got - expected:+.2f})"
+            f"payment_total: {unpaid} of {len(pedidos)} orders ({unpaid / len(pedidos):.1%}) have no payment, "
+            f"more than {MAX_UNPAID_SHARE:.0%}: was order_payments loaded?"
+        )
+
+
+def _check_revenue(
+    datasets: dict[str, pd.DataFrame], engine: Engine, name: str, column: str, source: str, source_column: str
+) -> None:
+    """The sum of a money column must equal the sum in the source table, compared in whole cents."""
+    # cents are integers: float sums of 100k amounts are never exact, so no tolerance is needed
+    got = int((datasets[name][column] * 100).round().sum())
+    with engine.connect() as conn:
+        expected = conn.execute(text(f"SELECT ROUND(SUM({source_column}) * 100) FROM {source}")).scalar()
+    if expected is None:  # SUM of an empty table is NULL
+        raise GrainValidationError(f"revenue: {source} is empty, nothing to check against")
+    expected = int(expected)
+    if got != expected:
+        raise GrainValidationError(
+            f"revenue: SUM({column}) in {name} is {got / 100:.2f}, "
+            f"SUM({source_column}) in {source} is {expected / 100:.2f} "
+            f"(difference {(got - expected) / 100:+.2f})"
         )
 
 
 def validate_grain(datasets: dict[str, pd.DataFrame], engine: Engine) -> None:
-    """Raise GrainValidationError if a dataset breaks its grain (README section 7)."""
+    """Raise GrainValidationError if a dataset breaks its contract or grain (README section 7)."""
+    _check_not_empty(datasets)
+    _check_columns(datasets)
     _check_unique(datasets, "pedidos", ["order_id"])
     _check_unique(datasets, "vendedores", ["seller_id"])
     _check_unique(datasets, "catalogo_productos", ["order_id", "order_item_id"])
-    _check_revenue(datasets, engine)
+    _check_unpaid_share(datasets)
+    _check_revenue(datasets, engine, "pedidos", "payment_total", "order_payments", "payment_value")
+    _check_revenue(datasets, engine, "catalogo_productos", "price", "order_items", "price")
+    _check_revenue(datasets, engine, "vendedores", "revenue", "order_items", "price")

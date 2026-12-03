@@ -6,21 +6,13 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
 from src.config import get_db_url
+from src.olist_ETL import CONTRACT_COLUMNS as CONTRACT
 
 load_dotenv()
 
 SQL = (Path(__file__).parent.parent / "queries" / "catalogo_productos.sql").read_text()
 
-CONTRACT_COLUMNS = [
-    "order_id",
-    "order_item_id",
-    "category_en",
-    "seller_id",
-    "price",
-    "freight_value",
-    "purchase_year",
-    "customer_state",
-]
+CONTRACT_COLUMNS = CONTRACT["catalogo_productos"]
 
 
 @pytest.fixture(scope="module")

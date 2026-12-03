@@ -6,10 +6,14 @@ SELECT
     YEAR(o.order_purchase_timestamp)  AS purchase_year,
     MONTH(o.order_purchase_timestamp) AS purchase_month,
     o.order_status,
-    COALESCE(p.payment_total, 0)      AS payment_total,
-    DATEDIFF(o.order_delivered_customer_date, o.order_purchase_timestamp) AS delivery_days,
+    p.payment_total,  -- NULL when the order has no payment row (README 5.5)
+    -- delivery fields only for delivered orders (README 5.5): 6 canceled orders have a delivery date
     CASE
-        WHEN o.order_delivered_customer_date IS NULL THEN NULL
+        WHEN o.order_status = 'delivered'
+            THEN DATEDIFF(o.order_delivered_customer_date, o.order_purchase_timestamp)
+    END                               AS delivery_days,
+    CASE
+        WHEN o.order_status <> 'delivered' OR o.order_delivered_customer_date IS NULL THEN NULL
         WHEN DATE(o.order_delivered_customer_date) > DATE(o.order_estimated_delivery_date) THEN 1
         ELSE 0
     END                               AS is_late,

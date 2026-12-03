@@ -20,14 +20,14 @@ TOLERANCE = 1e-6
 SQL = {
     "Total revenue": "SELECT SUM(payment_value) FROM order_payments",
     "Orders": "SELECT COUNT(*) FROM orders",
-    # README section 6: "delivered" = the order has a delivery date; "late" = delivered after the estimated DATE
+    # README section 6: "delivered" = status delivered with a delivery date; "late" = delivered after the estimated DATE
     # (the day itself is on time), so the dates are compared, not the timestamps.
     "Late deliveries": """
         SELECT AVG((DATE(order_delivered_customer_date) > DATE(order_estimated_delivery_date)) * 1.0e0)
-        FROM orders WHERE order_delivered_customer_date IS NOT NULL""",
+        FROM orders WHERE order_status = 'delivered' AND order_delivered_customer_date IS NOT NULL""",
     "Average delivery time": """
         SELECT AVG(DATEDIFF(order_delivered_customer_date, order_purchase_timestamp) * 1.0e0)
-        FROM orders WHERE order_delivered_customer_date IS NOT NULL""",
+        FROM orders WHERE order_status = 'delivered' AND order_delivered_customer_date IS NOT NULL""",
     "Average review score": """
         SELECT AVG(order_score) FROM (SELECT AVG(review_score) AS order_score
                                       FROM order_reviews GROUP BY order_id) per_order""",
