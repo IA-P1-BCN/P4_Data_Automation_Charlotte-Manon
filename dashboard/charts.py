@@ -141,11 +141,12 @@ def revenue_by_state(pedidos: pd.DataFrame) -> pd.DataFrame:
     """
     states = (
         pedidos.groupby("customer_state")
-        .agg(revenue=("payment_total", "sum"), orders=("payment_total", "size"))
+        # size counts every order, empty payment_total included: never switch it to count. mean skips the empty ones.
+        .agg(revenue=("payment_total", "sum"), orders=("payment_total", "size"),
+             average_ticket=("payment_total", "mean"))
         .sort_values("revenue", ascending=False, kind="stable")  # ties keep the alphabetical order
     )
     states["share"] = states["revenue"] / states["revenue"].sum()
-    states["average_ticket"] = states["revenue"] / states["orders"]
     states["name"] = [STATE_NAMES.get(code, code) for code in states.index]
     return states
 
@@ -265,16 +266,19 @@ SURFACE_COLORS = {"light": "#ffffff", "dark": "#0e1117"}  # Streamlit's page bac
 def monthly_trend(pedidos: pd.DataFrame) -> pd.DataFrame:
     """One row per calendar month (pd.Period) from the first to the last month: orders, revenue, average ticket.
 
-    A month with no order inside the period has 0 orders, 0 revenue and no average ticket.
+    A month with no order inside the period has 0 orders, 0 revenue and no average ticket; a month with only
+    unpaid orders (empty payment_total) has orders but no average ticket.
     """
     month = pd.PeriodIndex.from_fields(
         year=pedidos["purchase_year"].to_numpy(dtype=int), month=pedidos["purchase_month"].to_numpy(dtype=int),
         freq="M",
     )
-    monthly = pedidos.groupby(month).agg(orders=("payment_total", "size"), revenue=("payment_total", "sum"))
+    # size counts every order, empty payment_total included: never switch it to count. count is the paid orders.
+    monthly = pedidos.groupby(month).agg(
+        orders=("payment_total", "size"), paid_orders=("payment_total", "count"), revenue=("payment_total", "sum"))
     monthly = monthly.reindex(pd.period_range(monthly.index.min(), monthly.index.max(), freq="M"), fill_value=0)
     monthly.index.name = "month"
-    monthly["average_ticket"] = monthly["revenue"] / monthly["orders"].where(monthly["orders"] > 0)
+    monthly["average_ticket"] = monthly["revenue"] / monthly["paid_orders"].where(monthly["paid_orders"] > 0)
     return monthly
 
 
@@ -306,12 +310,15 @@ def growth_headline(monthly: pd.DataFrame) -> tuple[str, str | None]:
     if not previous_months.isin(monthly.index).all():
         return busiest_month_title(monthly), None
     previous = monthly.loc[previous_months]
-    if previous["orders"].sum() == 0:
+    # Nothing to compare when the earlier months have no order or no revenue, or when either period has no paid
+    # order: the ratios below would divide by zero.
+    if (previous["orders"].sum() == 0 or previous["revenue"].sum() == 0
+            or previous["paid_orders"].sum() == 0 or latest["paid_orders"].sum() == 0):
         return busiest_month_title(monthly), None
     revenue_change = latest["revenue"].sum() / previous["revenue"].sum() - 1
     orders_change = latest["orders"].sum() / previous["orders"].sum() - 1
-    ticket_change = ((latest["revenue"].sum() / latest["orders"].sum())
-                     / (previous["revenue"].sum() / previous["orders"].sum()) - 1)
+    ticket_change = ((latest["revenue"].sum() / latest["paid_orders"].sum())
+                     / (previous["revenue"].sum() / previous["paid_orders"].sum()) - 1)
     direction = "up" if revenue_change >= 0 else "down"
     title = f"Revenue {direction} {abs(revenue_change) * 100:.0f} % on the same months of {latest_year - 1}"
     return title, growth_driver(orders_change, ticket_change)

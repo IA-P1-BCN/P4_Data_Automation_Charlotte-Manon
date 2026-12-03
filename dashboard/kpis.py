@@ -78,7 +78,8 @@ def order_count(pedidos: pd.DataFrame) -> int:
 
 
 def average_ticket(pedidos: pd.DataFrame) -> float:
-    return total_revenue(pedidos) / len(pedidos) if len(pedidos) else float("nan")
+    """Revenue per order that has a payment: an empty payment_total (no payment row) is not in the mean."""
+    return pedidos["payment_total"].mean()
 
 
 def late_share(pedidos: pd.DataFrame) -> float:
@@ -113,7 +114,8 @@ REVENUE = KpiDefinition(
 REQUIRED_DEFINITIONS = (
     REVENUE,
     KpiDefinition("Orders", "Number of orders, whatever their status.", order_count, format_count),
-    KpiDefinition("Average ticket", "Total revenue / number of orders.", average_ticket, format_brl),
+    KpiDefinition("Average ticket", "Total revenue / number of paid orders (orders with no payment are left out).",
+                  average_ticket, format_brl),
     KpiDefinition("Late deliveries", "Share of delivered orders that arrived after the estimated date.",
                   late_share, format_percent,
                   share=True, lower_is_better=True),
