@@ -36,6 +36,7 @@ def format_amount(amount) -> str:
 
 
 TOP_HIGHLIGHTED = 3  # bars in the accent colour, the rest in the context grey
+# Also the number of states named in the "N states bring X % of revenue" title: the two follow each other on purpose.
 
 
 def colors_for(palette: dict[str, dict[str, str]], theme: str) -> dict[str, str]:

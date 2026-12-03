@@ -148,9 +148,14 @@ def missing_csv_names() -> list[str]:
 def load_csv(name: str, modified_time: float) -> pd.DataFrame:
     """Read one contract CSV. `modified_time` is part of the cache key, so a rewritten file is re-read.
 
-    Raises ValueError when the file cannot be parsed, or when a column of the contract is missing.
+    Raises ValueError when the file cannot be parsed, when a value does not fit its column (a decimal in a
+    whole-number column makes pandas raise a TypeError, turned into a ValueError here), or when a column of the
+    contract is missing.
     """
-    dataset = pd.read_csv(csv_path(name), dtype=CSV_DTYPES[name], parse_dates=DATE_COLUMNS.get(name, False))
+    try:
+        dataset = pd.read_csv(csv_path(name), dtype=CSV_DTYPES[name], parse_dates=DATE_COLUMNS.get(name, False))
+    except TypeError as error:
+        raise ValueError(f"a value does not fit its column type ({error})") from error
     absent = [column for column in CSV_DTYPES[name] if column not in dataset.columns]
     if absent:
         raise ValueError(f"missing column(s) {', '.join(absent)}")

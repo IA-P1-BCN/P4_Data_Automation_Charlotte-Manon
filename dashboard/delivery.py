@@ -22,6 +22,7 @@ SAME_SCORE_GAP = 0.05  # below this gap in points, on time and late score the sa
 def delivered_orders(pedidos: pd.DataFrame) -> pd.DataFrame:
     """The orders that were delivered, the only ones with a delivery time and a lateness."""
     delivered = pedidos[pedidos["is_late"].notna() & pedidos["delivery_days"].notna()]
+    # The CSV is read as Int64, so only a corrupt file can hold another value; the ValueError below is a safety net.
     unexpected = delivered.loc[~delivered["is_late"].isin([0, 1]), "is_late"].unique()
     if len(unexpected):  # score_by_lateness would turn them into NaN and groupby would drop those orders silently
         raise ValueError(f"is_late must be 0 or 1, found {sorted(unexpected.tolist())}")

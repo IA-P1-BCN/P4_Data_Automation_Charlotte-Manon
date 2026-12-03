@@ -140,3 +140,11 @@ def test_delivered_orders_refuses_an_is_late_value_other_than_0_and_1():
 
     with pytest.raises(ValueError, match="is_late must be 0 or 1, found \\[2\\]"):
         delivered_orders(pedidos)
+
+
+def test_load_csv_turns_a_decimal_in_an_integer_column_into_a_value_error(output_dir):
+    # pandas raises a TypeError here, not a ValueError: it must not reach the browser as a traceback
+    one_row_pedidos().assign(delivery_days=5.5).to_csv(output_dir / "pedidos.csv", index=False)
+
+    with pytest.raises(ValueError, match="does not fit its column type"):
+        app.load_csv("pedidos", modified_time=5.0)
