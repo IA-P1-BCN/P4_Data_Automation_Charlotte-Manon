@@ -3,7 +3,10 @@ import sys
 import tempfile
 from pathlib import Path
 
+from dotenv import load_dotenv
+from pandas import DataFrame
 from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
 from sqlalchemy.exc import ArgumentError, DatabaseError, OperationalError
 
 from src.config import get_db_url
@@ -20,14 +23,16 @@ def _fail(message: str) -> int:
     return 1
 
 
-def _write_csvs(datasets: dict, output_dir: Path) -> None:
+def _write_csvs(datasets: dict[str, DataFrame], output_dir: Path) -> None:
     """Write the 3 files to a temp folder first, then move them in: a failed write keeps the old CSVs."""
     output_dir.mkdir(parents=True, exist_ok=True)
     # temp folder INSIDE output_dir: same disk, so os.replace is a rename, not a copy
     with tempfile.TemporaryDirectory(dir=output_dir, prefix=".tmp-") as tmp:
         for name, df in datasets.items():
             df.to_csv(Path(tmp) / f"{name}.csv", index=False)
-        for name in datasets:  # fail BEFORE moving anything if a target is locked (Excel on Windows)
+        # Windows only: Excel locks an open file, so opening it for append fails BEFORE anything is moved.
+        # On macOS/Linux an open file is not locked and this check never fails.
+        for name in datasets:
             target = output_dir / f"{name}.csv"
             if target.exists():
                 target.open("ab").close()
@@ -42,7 +47,7 @@ def _is_connection_error(e: DatabaseError) -> bool:
     return isinstance(e, OperationalError) or getattr(e.orig, "errno", None) in CONNECTION_ERRNOS
 
 
-def run(engine=None, output_dir: Path = OUTPUT_DIR) -> int:
+def run(engine: Engine | None = None, output_dir: Path = OUTPUT_DIR) -> int:
     """Run the whole ETL. Returns the exit code: 0 = success, 1 = failure."""
     owns_engine = engine is None
     if owns_engine:
@@ -76,4 +81,5 @@ def run(engine=None, output_dir: Path = OUTPUT_DIR) -> int:
 
 
 if __name__ == "__main__":
+    load_dotenv()  # read .env here, not when src.config is imported
     sys.exit(run())
