@@ -310,7 +310,10 @@ def growth_headline(monthly: pd.DataFrame) -> tuple[str, str | None]:
     if not previous_months.isin(monthly.index).all():
         return busiest_month_title(monthly), None
     previous = monthly.loc[previous_months]
-    if previous["orders"].sum() == 0:
+    # Nothing to compare when the earlier months have no order or no revenue, or when either period has no paid
+    # order: the ratios below would divide by zero.
+    if (previous["orders"].sum() == 0 or previous["revenue"].sum() == 0
+            or previous["paid_orders"].sum() == 0 or latest["paid_orders"].sum() == 0):
         return busiest_month_title(monthly), None
     revenue_change = latest["revenue"].sum() / previous["revenue"].sum() - 1
     orders_change = latest["orders"].sum() / previous["orders"].sum() - 1

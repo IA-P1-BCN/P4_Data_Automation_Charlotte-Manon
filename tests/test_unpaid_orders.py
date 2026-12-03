@@ -85,3 +85,18 @@ def test_summary_table_averages_the_paid_orders_of_each_state(pedidos):
     assert summary.loc["SP", "Orders"] == 3
     assert summary.loc["SP", "Average ticket (R$)"] == pytest.approx(200.0)
     assert pd.isna(summary.loc["RJ", "Average ticket (R$)"])
+
+
+@pytest.mark.parametrize("rows", [
+    # earlier months hold only unpaid orders
+    [("SP", 2017, 1, NO_PAYMENT), ("SP", 2018, 1, 100.0)],
+    # latest months hold only unpaid orders
+    [("SP", 2017, 1, 100.0), ("SP", 2018, 1, NO_PAYMENT)],
+    # both
+    [("SP", 2017, 1, NO_PAYMENT), ("SP", 2018, 1, NO_PAYMENT)],
+])
+def test_growth_headline_without_paid_orders_to_compare_gives_no_driver(rows):
+    title, driver = growth_headline(monthly_trend(orders(rows)))
+
+    assert driver is None  # same answer as when there is nothing to compare, and no crash
+    assert "nan" not in title.lower() and "inf" not in title.lower()
