@@ -73,7 +73,7 @@ def total_revenue(pedidos: pd.DataFrame) -> float:
     return pedidos["payment_total"].sum()
 
 
-def order_count(pedidos: pd.DataFrame) -> float:
+def order_count(pedidos: pd.DataFrame) -> int:
     return len(pedidos)
 
 
@@ -93,7 +93,7 @@ def average_review_score(pedidos: pd.DataFrame) -> float:
     return pedidos["review_score"].mean()
 
 
-def unique_customers(pedidos: pd.DataFrame) -> float:
+def unique_customers(pedidos: pd.DataFrame) -> int:
     return pedidos["customer_unique_id"].nunique()
 
 
@@ -176,7 +176,7 @@ def monthly_values(definition: KpiDefinition, pedidos: pd.DataFrame) -> tuple[fl
     first, last = dense.argmax(), len(dense) - 1 - dense[::-1].argmax()
     shown = set(orders.index[first:last + 1])
     values = [number(definition.measure(group)) for month, group in pedidos.groupby(key) if month in shown]
-    values = tuple(value for value in values if value == value)  # drops NaN: a month without the figure
+    values = tuple(value for value in values if not pd.isna(value))  # a month without the figure is dropped
     return values if len(values) >= MIN_TREND_MONTHS else None
 
 
@@ -216,7 +216,7 @@ def change_against_previous_year(definition: KpiDefinition, comparison: YearComp
         return None
     current = number(definition.measure(comparison.current))
     reference = number(definition.measure(comparison.reference))
-    if current != current or reference != reference:
+    if pd.isna(current) or pd.isna(reference):
         return None
     if definition.share:
         return current - reference

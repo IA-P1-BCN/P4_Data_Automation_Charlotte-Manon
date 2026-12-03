@@ -8,8 +8,8 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-from charts import EMPHASIS_COLORS, STATE_NAMES, TOP_HIGHLIGHTED, TOP_N, colors_for, format_count
-from kpis import format_percent
+from charts import EMPHASIS_COLORS, STATE_NAMES, TOP_N, colors_for, highlight_colors
+from kpis import format_count, format_percent
 
 ON_TIME, LATE = "On time", "Late"
 BAND_LABELS = ("Up to 7 days", "8–14 days", "15–21 days", "22 days or more")
@@ -21,7 +21,11 @@ SAME_SCORE_GAP = 0.05  # below this gap in points, on time and late score the sa
 
 def delivered_orders(pedidos: pd.DataFrame) -> pd.DataFrame:
     """The orders that were delivered, the only ones with a delivery time and a lateness."""
-    return pedidos[pedidos["is_late"].notna() & pedidos["delivery_days"].notna()]
+    delivered = pedidos[pedidos["is_late"].notna() & pedidos["delivery_days"].notna()]
+    unexpected = delivered.loc[~delivered["is_late"].isin([0, 1]), "is_late"].unique()
+    if len(unexpected):  # score_by_lateness would turn them into NaN and groupby would drop those orders silently
+        raise ValueError(f"is_late must be 0 or 1, found {sorted(unexpected.tolist())}")
+    return delivered
 
 
 # --- View 1: review score on time vs late, and by delivery-time band ----------------------------------
@@ -165,8 +169,7 @@ def ranking_bars(ranking: pd.DataFrame, values: pd.Series, text: pd.Series, hove
     colors = colors_for(EMPHASIS_COLORS, theme)
     return go.Bar(
         y=list(ranking.index), x=values, orientation="h", text=text, textposition="outside", cliponaxis=False,
-        marker_color=[colors["accent"] if rank < TOP_HIGHLIGHTED else colors["context"]
-                      for rank in range(len(ranking))],
+        marker_color=highlight_colors(colors, len(ranking)),
         customdata=list(zip(ranking["name"], ranking["delivered"].map(format_count),
                             ranking["late_orders"].map(format_count), ranking["late_rate"].map(format_percent))),
         hovertemplate=hover,

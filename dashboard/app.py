@@ -89,18 +89,18 @@ MOCK_COMMAND = (
 
 STATE_FILTER_KEY = "state_filter"
 MAP_KEY = "state_map"
-
-PLACEHOLDER_SECTIONS: list[tuple[str, str]] = []
+MOCK_ID_COLUMNS = {"pedidos": "order_id", "vendedores": "seller_id", "catalogo_productos": "order_id"}
 
 
 def main() -> None:
     st.set_page_config(page_title="Olist dashboard", page_icon="📦", layout="wide")
     st.title("Olist marketplace dashboard")
     datasets = load_datasets()
-    if is_mock_data(datasets["pedidos"]):
+    if is_mock_data(datasets):
         show_mock_banner()
     filters = render_sidebar_filters(datasets["pedidos"])
     filtered = apply_filters_to_datasets(datasets, filters)
+    show_unplaced_orders_caption(datasets["pedidos"], filters)
     if filtered["pedidos"].empty:
         st.caption("0 orders shown")
         st.info("No order matches the selected years and states.")
@@ -116,7 +116,6 @@ def main() -> None:
         render_monthly_trend_section(filtered["pedidos"])
         render_sellers_and_categories_section(filtered["catalogo_productos"], datasets["vendedores"])
         render_summary_table_section(filtered["pedidos"])
-        render_placeholder_sections()
     with delivery_tab:
         render_delivery_tab(filtered["pedidos"])
 
@@ -127,7 +126,14 @@ def load_datasets() -> dict[str, pd.DataFrame]:
     if missing:
         show_missing_data(missing)
         st.stop()
-    return {name: load_csv(name, csv_path(name).stat().st_mtime) for name in CSV_DTYPES}
+    datasets = {}
+    for name in CSV_DTYPES:
+        try:
+            datasets[name] = load_csv(name, csv_path(name).stat().st_mtime)
+        except (ValueError, KeyError) as error:  # a corrupt, partial or wrong-schema file
+            show_unreadable_csv(name, error)
+            st.stop()
+    return datasets
 
 
 def csv_path(name: str) -> Path:
@@ -140,8 +146,15 @@ def missing_csv_names() -> list[str]:
 
 @st.cache_data
 def load_csv(name: str, modified_time: float) -> pd.DataFrame:
-    """Read one contract CSV. `modified_time` is part of the cache key, so a rewritten file is re-read."""
-    return pd.read_csv(csv_path(name), dtype=CSV_DTYPES[name], parse_dates=DATE_COLUMNS.get(name, False))
+    """Read one contract CSV. `modified_time` is part of the cache key, so a rewritten file is re-read.
+
+    Raises ValueError when the file cannot be parsed, or when a column of the contract is missing.
+    """
+    dataset = pd.read_csv(csv_path(name), dtype=CSV_DTYPES[name], parse_dates=DATE_COLUMNS.get(name, False))
+    absent = [column for column in CSV_DTYPES[name] if column not in dataset.columns]
+    if absent:
+        raise ValueError(f"missing column(s) {', '.join(absent)}")
+    return dataset
 
 
 @st.cache_resource
@@ -150,8 +163,9 @@ def load_brazil_geojson() -> dict:
     return json.loads(GEOJSON_PATH.read_text(encoding="utf-8"))
 
 
-def is_mock_data(pedidos: pd.DataFrame) -> bool:
-    return pedidos["order_id"].str.startswith("mock-").any()
+def is_mock_data(datasets: dict[str, pd.DataFrame]) -> bool:
+    """True when any of the 3 files holds mock rows (a mix of mock and real files is mock data too)."""
+    return any(datasets[name][column].str.startswith("mock-").any() for name, column in MOCK_ID_COLUMNS.items())
 
 
 def show_mock_banner() -> None:
@@ -199,6 +213,25 @@ def apply_filters(dataset: pd.DataFrame, filters: Filters) -> pd.DataFrame:
     return dataset[keep]
 
 
+def count_unplaced_orders(pedidos: pd.DataFrame, filters: Filters) -> int:
+    """Orders with no year (or no state) that an active year (or state) filter drops without a trace."""
+    no_year = pedidos["purchase_year"].isna() if filters.years else pd.Series(False, index=pedidos.index)
+    no_state = pedidos["customer_state"].isna() if filters.states else pd.Series(False, index=pedidos.index)
+    return int((no_year | no_state).sum())
+
+
+def show_unplaced_orders_caption(pedidos: pd.DataFrame, filters: Filters) -> None:
+    unplaced = count_unplaced_orders(pedidos, filters)
+    if unplaced:
+        st.caption(f"{unplaced:,} orders with no year or no state are left out by the filters.")
+
+
+def show_unreadable_csv(name: str, error: Exception) -> None:
+    st.error(f"`{name}.csv` in `output/` cannot be read: {error}.")
+    st.markdown("The file is corrupt, incomplete or from another version of the pipeline. Generate it again:")
+    st.code(ETL_COMMAND, language="bash")
+
+
 def show_missing_data(missing: list[str]) -> None:
     files = ", ".join(f"`{name}.csv`" for name in missing)
     st.info(f"No data yet: {files} missing from `output/`.")
@@ -240,21 +273,29 @@ def render_kpi_row(kpis: list[Kpi]) -> None:
         column.metric(kpi.label, kpi.value, **card)
 
 
+def current_theme() -> str:
+    return st.context.theme.type or "light"
+
+
+def show_figures(table: pd.DataFrame) -> None:
+    """The numbers behind a chart, in a collapsed expander."""
+    with st.expander("See the figures"):
+        st.dataframe(table)
+
+
 def render_customer_section(pedidos: pd.DataFrame) -> None:
     st.subheader("Customers and purchase patterns")
     segments = customer_segments(pedidos)
-    st.plotly_chart(customer_segments_figure(segments, theme=st.context.theme.type or "light"))
-    with st.expander("See the figures"):
-        st.dataframe(customer_segments_table(segments))
+    st.plotly_chart(customer_segments_figure(segments, theme=current_theme()))
+    show_figures(customer_segments_table(segments))
 
 
 def render_state_revenue_section(pedidos: pd.DataFrame, all_pedidos: pd.DataFrame, filters: Filters) -> None:
     st.subheader("Revenue by state")
-    theme = st.context.theme.type or "light"
+    theme = current_theme()
     states = revenue_by_state(pedidos)
     st.plotly_chart(state_revenue_figure(states, theme=theme))
-    with st.expander("See the figures"):
-        st.dataframe(state_revenue_table(states))
+    show_figures(state_revenue_table(states))
     # The map shows every state of the selected years, so a click can add a state to the selection.
     map_states = revenue_by_state(apply_filters(all_pedidos, Filters(years=filters.years, states=[])))
     st.plotly_chart(
@@ -280,17 +321,16 @@ def clear_state_selection() -> None:
 def render_monthly_trend_section(pedidos: pd.DataFrame) -> None:
     st.subheader("Orders and revenue over time")
     monthly, hidden = trim_sparse_edges(monthly_trend(pedidos))
-    st.plotly_chart(monthly_trend_figure(monthly, theme=st.context.theme.type or "light"))
+    st.plotly_chart(monthly_trend_figure(monthly, theme=current_theme()))
     caption = hidden_months_caption(hidden)
     if caption:
         st.caption(caption)
-    with st.expander("See the figures"):
-        st.dataframe(monthly_trend_table(monthly))
+    show_figures(monthly_trend_table(monthly))
 
 
 def render_sellers_and_categories_section(catalogo: pd.DataFrame, vendedores: pd.DataFrame) -> None:
     st.subheader("Top sellers and categories")
-    theme = st.context.theme.type or "light"
+    theme = current_theme()
     st.markdown("**Seller KPIs**")
     st.caption("From `vendedores.csv`: they cover all years and states and ignore the filters.")
     render_kpi_row(seller_kpis(vendedores))
@@ -302,12 +342,10 @@ def render_sellers_and_categories_section(catalogo: pd.DataFrame, vendedores: pd
     sellers_column, categories_column = st.columns(2)
     with sellers_column:
         st.plotly_chart(top_sellers_figure(sellers, theme=theme))
-        with st.expander("See the figures"):
-            st.dataframe(ranking_table(sellers, "Seller"))
+        show_figures(ranking_table(sellers, "Seller"))
     with categories_column:
         st.plotly_chart(top_categories_figure(categories, theme=theme))
-        with st.expander("See the figures"):
-            st.dataframe(ranking_table(categories, "Category"))
+        show_figures(ranking_table(categories, "Category"))
 
 
 def render_summary_table_section(pedidos: pd.DataFrame) -> None:
@@ -331,7 +369,7 @@ def render_summary_table_section(pedidos: pd.DataFrame) -> None:
 
 def render_delivery_tab(pedidos: pd.DataFrame) -> None:
     st.subheader("Do late deliveries hurt the reviews?")
-    theme = st.context.theme.type or "light"
+    theme = current_theme()
     delivered = delivered_orders(pedidos)
     st.caption(f"{len(delivered):,} delivered orders in the selection; orders not delivered have no delivery time.")
     scored, without_review = scored_orders(delivered)
@@ -341,8 +379,7 @@ def render_delivery_tab(pedidos: pd.DataFrame) -> None:
         caption = missing_review_caption(without_review)
         if caption:
             st.caption(caption)
-        with st.expander("See the figures"):
-            st.dataframe(review_table(by_lateness, by_band))
+        show_figures(review_table(by_lateness, by_band))
     else:
         st.info("Too few delivered orders with a review, or none on time or none late, to compare the scores. "
                 "Widen the filters.")
@@ -355,14 +392,7 @@ def render_delivery_tab(pedidos: pd.DataFrame) -> None:
     if caption:
         st.caption(caption)
     st.plotly_chart(late_orders_figure(ranking, delivered, theme=theme))
-    with st.expander("See the figures"):
-        st.dataframe(late_ranking_table(ranking))
-
-
-def render_placeholder_sections() -> None:
-    for title, task in PLACEHOLDER_SECTIONS:
-        st.subheader(title)
-        st.caption(f"Chart arrives with {task}.")
+    show_figures(late_ranking_table(ranking))
 
 
 if __name__ == "__main__":

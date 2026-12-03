@@ -8,7 +8,7 @@ from collections.abc import Collection
 import pandas as pd
 import plotly.graph_objects as go
 
-from kpis import SPARSE_EDGE_SHARE, format_brl, format_percent
+from kpis import SPARSE_EDGE_SHARE, format_brl, format_count, format_percent
 
 # dataviz reference categorical slots 1 (blue) and 2 (orange), validated for each theme (see T27 design.md).
 SERIES_COLORS = {
@@ -35,12 +35,16 @@ def format_amount(amount) -> str:
     return format_brl(amount, decimals=0)
 
 
-def format_count(count) -> str:
-    return f"{count:,}"
+TOP_HIGHLIGHTED = 3  # bars in the accent colour, the rest in the context grey
 
 
 def colors_for(palette: dict[str, dict[str, str]], theme: str) -> dict[str, str]:
     return palette.get(theme, palette["light"])
+
+
+def highlight_colors(colors: dict[str, str], count: int) -> list[str]:
+    """One colour per bar, best first: the accent for the first TOP_HIGHLIGHTED bars, the context grey for the rest."""
+    return [colors["accent"] if rank < TOP_HIGHLIGHTED else colors["context"] for rank in range(count)]
 
 
 # --- Customers axis (T27) ----------------------------------------------------------------------------
@@ -128,8 +132,6 @@ def customer_segments_table(segments: pd.DataFrame) -> pd.DataFrame:
 
 # --- Geography axis (T28) ----------------------------------------------------------------------------
 
-TOP_STATES = 3
-
 
 def revenue_by_state(pedidos: pd.DataFrame) -> pd.DataFrame:
     """One row per customer state, highest revenue first: revenue, share, orders, average ticket and name.
@@ -152,20 +154,20 @@ def state_revenue_headline(states: pd.DataFrame) -> tuple[str, str | None]:
     top_name, top_share = states["name"].iloc[0], states["share"].iloc[0]
     if len(states) == 1:
         return f"All revenue in this selection comes from {top_name}", None
-    if len(states) <= TOP_STATES:
+    if len(states) <= TOP_HIGHLIGHTED:
         return f"{top_name} brings {format_percent(top_share)} of the selected states' revenue", None
-    top_states_share = states["share"].head(TOP_STATES).sum()
-    return (f"{TOP_STATES} states bring {format_percent(top_states_share)} of revenue",
+    top_states_share = states["share"].head(TOP_HIGHLIGHTED).sum()
+    return (f"{TOP_HIGHLIGHTED} states bring {format_percent(top_states_share)} of revenue",
             f"{top_name} alone: {format_percent(top_share)}")
 
 
 def state_revenue_figure(states: pd.DataFrame, theme: str = "light") -> go.Figure:
     colors = colors_for(EMPHASIS_COLORS, theme)
     title, subtitle = state_revenue_headline(states)
-    is_top = [rank < TOP_STATES for rank in range(len(states))]
+    is_top = [rank < TOP_HIGHLIGHTED for rank in range(len(states))]
     figure = go.Figure(go.Bar(
         y=list(states.index), x=states["revenue"], orientation="h",
-        marker_color=[colors["accent"] if top else colors["context"] for top in is_top],
+        marker_color=highlight_colors(colors, len(is_top)),
         text=[format_percent(share) if top else "" for share, top in zip(states["share"], is_top)],
         textposition="outside", cliponaxis=False,
         customdata=list(zip(states["name"], states["revenue"].map(format_amount), states["share"].map(format_percent),
@@ -394,7 +396,6 @@ def format_compact_amount(amount: float) -> str:
 # --- Sellers and categories axis (T30) ---------------------------------------------------------------
 
 TOP_N = 10
-TOP_HIGHLIGHTED = 3  # bars in the accent colour, the rest in the context grey
 UNKNOWN_CATEGORY = "unknown"
 SELLER_ID_LENGTH = 8
 
@@ -441,10 +442,9 @@ def ranking_headline(ranking: pd.DataFrame, singular: str, plural: str) -> tuple
 def ranking_figure(ranking: pd.DataFrame, labels: list[str], title: str, subtitle: str | None, axis_title: str,
                    hover_names: list[str], theme: str = "light") -> go.Figure:
     colors = colors_for(EMPHASIS_COLORS, theme)
-    is_top = [rank < TOP_HIGHLIGHTED for rank in range(len(ranking))]
     figure = go.Figure(go.Bar(
         y=labels, x=ranking["revenue"], orientation="h",
-        marker_color=[colors["accent"] if top else colors["context"] for top in is_top],
+        marker_color=highlight_colors(colors, len(ranking)),
         text=ranking["share"].map(format_percent), textposition="outside", cliponaxis=False,
         customdata=list(zip(hover_names, ranking["revenue"].map(format_amount), ranking["share"].map(format_percent),
                             ranking["items"].map(format_count))),
