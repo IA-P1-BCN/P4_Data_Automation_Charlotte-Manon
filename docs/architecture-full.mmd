@@ -1,0 +1,84 @@
+%% THE PIPELINE, left to right. START = 9 Kaggle CSV files. END = 3 CSV files in output/.
+%% The dashboard is the other half: it only reads the 3 CSV files.
+%% Legend: green = data, blue = Python code, thick blue = safety net, red = stop.
+%% Render: paste into https://mermaid.live
+%%{init: {'theme':'base','themeVariables':{'fontSize':'18px','textColor':'#000000','lineColor':'#333333','edgeLabelBackground':'#ffffff','primaryTextColor':'#000000','clusterBkg':'#ffffff'},'flowchart':{'nodeSpacing':30,'rankSpacing':60}}}%%
+flowchart LR
+    subgraph PIPE["THE PIPELINE (ETL)  -  starts at the Kaggle files, ends at the 3 CSV files  -  run by: python main.py"]
+        direction LR
+
+        subgraph S1["STEP 1 - Load the raw data<br/>In plain words: put the Kaggle files<br/>into a real database"]
+            direction TB
+            K[("START<br/>9 CSV files<br/>folder kaggle/")]
+            L["scripts/load_olist.py<br/>reads each CSV and copies it<br/>into a MySQL table"]
+            DB[("MySQL (Docker)<br/>9 tables: orders, order_items,<br/>order_payments, customers...")]
+            K --> L --> DB
+        end
+
+        subgraph S2["STEP 2 - Ask 3 SQL questions<br/>In plain words: the database answers<br/>with 3 clean tables"]
+            direction TB
+            Q1["queries/pedidos.sql<br/>1 line = 1 ORDER<br/>(total paid, delivery days, review)"]
+            Q2["queries/vendedores.sql<br/>1 line = 1 SELLER<br/>(orders, revenue, review)"]
+            Q3["queries/catalogo_productos.sql<br/>1 line = 1 SOLD ITEM<br/>(category, price, year, state)"]
+        end
+
+        subgraph S3["STEP 3 - Python cleans and checks<br/>file src/olist_ETL.py<br/>In plain words: get the tables, fix their types,<br/>then make sure the numbers are right"]
+            direction TB
+            F1["extract(name, engine)<br/>runs ONE .sql file<br/>gives back a table (DataFrame)"]
+            F2["transform(name, df)<br/>fixes the types:<br/>text becomes a date,<br/>numbers become whole numbers"]
+            F3["build_datasets(engine)<br/>does extract + transform<br/>for the 3 queries"]
+            F4["validate_grain(datasets, engine)<br/>THE SAFETY NET, 4 checks:<br/>1 no order twice<br/>2 no seller twice<br/>3 no item twice<br/>4 total of pedidos = total of payments"]
+            F1 --> F2 --> F3 --> F4
+        end
+
+        subgraph S4["STEP 4 - Write the result<br/>file main.py<br/>In plain words: one command that runs<br/>everything and saves 3 files"]
+            direction TB
+            M["run(), in this order:<br/>1 get_db_url() and connect<br/>2 build_datasets<br/>3 validate_grain<br/>4 write the 3 files<br/>5 print 3/3 CSV generated, return 0"]
+            O[("END<br/>output/pedidos.csv<br/>output/vendedores.csv<br/>output/catalogo_productos.csv")]
+            M --> O
+        end
+    end
+
+    subgraph S5["OTHER HALF - Dashboard (not the pipeline)<br/>folder dashboard/, Streamlit, http://localhost:8501<br/>In plain words: reads the 3 CSV files<br/>and shows them, never writes"]
+        direction TB
+        A["app.py<br/>reads the 3 CSV, draws the filters,<br/>2 tabs: Overview, Delivery"]
+        D["kpis.py: the numbers<br/>charts.py: the graphs and the map<br/>delivery.py: the Delivery tab<br/>tables.py: the table and its download"]
+        U(["The user sees KPIs,<br/>charts and tables<br/>in the browser"])
+        A --> D --> U
+    end
+
+    DB ==>|"the 3 SQL files<br/>are run on it"| S2
+    S2 ==>|"3 raw tables"| F1
+    F4 ==>|"all 4 checks OK"| M
+    O ==>|"hand-over:<br/>read only"| A
+
+    DB -.->|"check 4 asks the database<br/>for the real total of payments"| F4
+    BAD(["STOP: a check fails or anything else breaks.<br/>GrainValidationError says WHICH check and by HOW MUCH.<br/>One ERROR line, exit code 1, NO CSV written"])
+    F4 -->|"a check fails"| BAD
+    M -.->|"any other failure"| BAD
+
+    CFG["src/config.py + .env<br/>get_db_url() gives the database address.<br/>Used by load_olist.py and main.py"]
+    CFG -.-> L
+    CFG -.-> M
+    MOCK["dashboard/mock_data.py<br/>makes FAKE CSV files (same columns)<br/>so the dashboard can be built early"]
+    MOCK -.-> O
+    CI["GitHub CI (.github/workflows/ci.yml)<br/>on every pull request: tests, ruff, Docker build"]
+
+    classDef data fill:#d1e7dd,stroke:#0f5132,color:#000
+    classDef code fill:#cfe2ff,stroke:#084298,color:#000
+    classDef stop fill:#f8d7da,stroke:#b02a37,color:#000
+    classDef safety fill:#cfe2ff,stroke:#084298,stroke-width:4px,color:#000
+    classDef start fill:#198754,stroke:#0f5132,stroke-width:5px,color:#fff
+    classDef end_ fill:#fd7e14,stroke:#a04a00,stroke-width:5px,color:#000
+    class DB data
+    class L,F1,F2,F3,M,A,D,Q1,Q2,Q3,CFG,MOCK,CI code
+    class F4 safety
+    class BAD stop
+    class K start
+    class O end_
+    style PIPE fill:#fffbe6,stroke:#b58900,stroke-width:4px,color:#000
+    style S1 fill:#fdf2ff,stroke:#999,color:#000
+    style S2 fill:#effffd,stroke:#999,color:#000
+    style S3 fill:#fff7ee,stroke:#999,color:#000
+    style S4 fill:#eefcff,stroke:#999,color:#000
+    style S5 fill:#f1fff5,stroke:#999,stroke-dasharray:6 4,color:#000
