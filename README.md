@@ -308,7 +308,24 @@ Add a library with `uv add <package>`, then commit `pyproject.toml` **and** `uv.
 
 ## 10. Automation process
 
-> *To complete when the ETL exists (task T22).* Describe: `main.py` → read SQL from `queries/` → run it on MySQL → grain validation → write CSV to `output/` → the dashboard reads the CSV with `@st.cache_data`. Explain what happens when a check fails and how to refresh the dashboard after new data.
+The whole pipeline is one command, `docker compose run --rm etl` (it runs `python main.py`), and goes in one direction:
+
+```
+MySQL (Olist loaded)  →  queries/*.sql  →  validation  →  output/*.csv  →  dashboard
+```
+
+1. **Extract.** `main.py` connects to MySQL with the `DB_*` values of `.env` and runs the 3 SQL files of `queries/` (`pedidos.sql`, `vendedores.sql`, `catalogo_productos.sql`). Each query returns one table at the grain of [section 4](#4-grain) and applies the null rules of [section 5.5](#55-null-and-missing-value-rules) (for example `COALESCE` for `category_en`).
+2. **Transform.** `src/olist_ETL.py` only does light typing: dates become real dates, and `delivery_days` and `is_late` keep their NULLs as integers.
+3. **Validate.** The 4 grain checks of [section 7](#7-grain-validation) run on every execution, **before anything is written**. They protect the KPIs: a duplicated key or a payment total that does not match `order_payments` would silently inflate revenue, so the ETL stops instead of producing wrong numbers.
+4. **Load.** The 3 files are first written to a temporary folder inside `output/`, then moved into place together. If a write fails, the previous CSV files are left untouched, so the dashboard never sees a mix of old and new files.
+5. **Report.** `main.py` prints one `wrote ... .csv (N rows)` line per file and `3/3 CSV generated`, and exits with code `0`.
+
+**When something fails.** `main.py` prints one `ERROR: ...` line (never a stack trace) and exits with code `1`. If a grain check fails, no CSV is written and the existing ones stay as they were. Each message is explained in [Troubleshooting](#troubleshooting).
+
+**How the dashboard gets new data.** The dashboard only reads `output/*.csv`; it never queries MySQL. It keeps each file in memory (`@st.cache_data`) with the file's last-modified time as part of the cache key. To refresh after new data:
+
+1. Run `docker compose run --rm etl`.
+2. Reload the dashboard page in the browser. A rewritten CSV is re-read automatically; no restart of the `dashboard` container is needed.
 
 ## 11. Team conventions
 
