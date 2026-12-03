@@ -130,11 +130,11 @@ def build_pedidos(orders: pd.DataFrame, items: pd.DataFrame, rng: np.random.Gene
 
 
 def payment_totals(pedidos: pd.DataFrame, items: pd.DataFrame, rng: np.random.Generator) -> pd.Series:
-    """Items plus freight; a few orders have no payment row, so 0 (README 5.5)."""
+    """Items plus freight; a few orders have no payment row, so an empty payment_total (README 5.5)."""
     item_totals = (items["price"] + items["freight_value"]).groupby(items["order_id"]).sum()
     totals = pedidos["order_id"].map(item_totals).round(2)
     unpaid = rng.choice(len(pedidos), size=ORDERS_WITHOUT_PAYMENT, replace=False)
-    totals.iloc[unpaid] = 0.0
+    totals.iloc[unpaid] = np.nan
     return totals
 
 
@@ -248,8 +248,8 @@ def null_rule_failures(pedidos, catalogo) -> list[str]:
     delivered = pedidos["order_status"].eq("delivered")
     delivery = pedidos[["delivery_days", "is_late"]]
     checks = {
-        "payment_total has an empty value": pedidos["payment_total"].notna().all(),
-        "no order has payment_total = 0": pedidos["payment_total"].eq(0).any(),
+        "no order has an empty payment_total": pedidos["payment_total"].isna().any(),
+        "an order has payment_total = 0 (it should be empty)": not pedidos["payment_total"].eq(0).any(),
         "no order has an empty review_score": pedidos["review_score"].isna().any(),
         "a delivered order lacks delivery_days or is_late": delivery[delivered].notna().all(axis=None),
         "an undelivered order has delivery_days or is_late": delivery[~delivered].isna().all(axis=None),
