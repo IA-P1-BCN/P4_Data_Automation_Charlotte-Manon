@@ -81,10 +81,16 @@ When something goes wrong, `run()` prints **one** `ERROR: ...` line on stderr (n
 | What fails | Exception caught | Message starts with |
 |---|---|---|
 | A `DB_*` variable is missing or `DB_PORT` is not a number | `ValueError` (from `get_db_url`) | `ERROR: Configuration error.` + the variable name |
-| MySQL is stopped, the host is unknown, the login is refused | `DatabaseError` (SQLAlchemy; its child `OperationalError` is covered too) | `ERROR: Cannot reach MySQL.` + the driver message |
+| `DB_*` values cannot become a connection URL, or the MySQL driver is missing | `ArgumentError`, `ImportError` (from `create_engine`) | `ERROR: Invalid database settings.` |
+| MySQL is stopped, the host is unknown, the login is refused | `OperationalError`, or a `DatabaseError` whose MySQL error number is a connection one (2002, 2003, 2005, 2006, 2013, 1045, 1049) | `ERROR: Cannot reach MySQL.` + the driver message |
+| MySQL answers but a query fails (e.g. table missing because Olist is not loaded) | any other `DatabaseError` | `ERROR: The database query failed. Is Olist loaded?` |
 | A grain check fails (step 3) | `GrainValidationError` | `ERROR: Validation failed, no CSV written.` + which check and by how much |
+| A file cannot be written (open in Excel, read-only folder) | `OSError` | `ERROR: Cannot write the CSV files ...` |
+| Anything else | `Exception` (last net) | `ERROR: Unexpected error (<type>): ...` |
 
-`GrainValidationError` is a kind of `ValueError`, so its `except` must stay **above** the `ValueError` one.
+`ValueError` is caught only around `get_db_url()`, so an error raised later (e.g. by pandas) is never mislabelled as a configuration problem. The engine created by `run()` is closed (`dispose`) in a `finally`.
+
+**The files are replaced all together.** The 3 CSV files are first written into a temporary folder inside `output/`; before moving them in, `run()` checks that each existing target can be opened for writing (a file open in Excel on Windows cannot). Only then are they renamed into place. So a failure never leaves a new `pedidos.csv` next to an old `vendedores.csv`, which the dashboard would read as consistent data.
 
 Until the dashboard reads the real files (T21, T34), `dashboard/mock_data.py` writes **fake** CSV files with the same columns (rows start with `mock-`). The dashboard shows a banner when it detects mock data.
 
@@ -128,4 +134,4 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 
 - Dashboard: `docker compose up dashboard`, then open http://localhost:8501.
 - Tests: `uv run pytest`. Lint: `uv run ruff check src tests dashboard scripts main.py`.
-- Real ETL: `docker compose run --rm etl`, or `DB_HOST=localhost DB_PORT=3307 uv run python main.py` from your machine (`DB_HOST=db` in `.env` only works inside Docker). Exit code `0` = success, `1` = failure.
+- Real ETL: `docker compose run --rm etl`, or from your machine `uv run python main.py` with `DB_HOST=localhost` and `DB_PORT=3307` in `.env` (`DB_HOST=db` only works inside Docker; one-run forms for macOS and PowerShell are in the README, step 6). Exit code `0` = success, `1` = failure.

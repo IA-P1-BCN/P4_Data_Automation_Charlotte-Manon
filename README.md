@@ -275,7 +275,9 @@ docker compose run --rm etl
 ```
 You should see one `wrote ... .csv (N rows)` line per file, then `3/3 CSV generated`. The command exits with code `0`. On a problem it prints one `ERROR: ...` line and exits with code `1` (see Troubleshooting); no CSV is written if a grain check fails.
 
-Without Docker, from your machine: `DB_HOST=localhost DB_PORT=3307 uv run python main.py`.
+Without Docker, from your machine: set `DB_HOST=localhost` and `DB_PORT=3307` in `.env` (works on every system), then `uv run python main.py`. To set them for one run only:
+- macOS / Linux: `DB_HOST=localhost DB_PORT=3307 uv run python main.py`
+- Windows PowerShell: `$env:DB_HOST='localhost'; $env:DB_PORT='3307'; uv run python main.py` (the values stay set in that PowerShell window)
 
 **7. Open the dashboard**
 ```bash
@@ -293,7 +295,11 @@ docker compose down -v     # also DELETES the database (data loaded in MySQL is 
 - **`ERROR 1045 Access denied for user 'root'`**: MySQL keeps the password it was **first created** with, stored in a Docker volume. Changing `DB_PASSWORD` afterwards has no effect. Either use the old password, or recreate the database with `docker compose down -v` (it erases the data, so you must reload Olist).
 - **`ERROR: Configuration error. Missing environment variables: ...`** (from `python main.py`): fill the named variable in `.env` (see `.env.example`).
 - **`ERROR: Cannot reach MySQL.`**: start the database (`docker compose up -d db`). Running `python main.py` on your machine with `DB_HOST=db` fails with "Unknown MySQL server host 'db'": `db` only exists inside Docker, use `DB_HOST=localhost` and `DB_PORT=3307`.
-- **`ERROR: Validation failed, no CSV written.`**: a grain check of section 7 failed; the message says which one and by how much.
+- **`ERROR: Validation failed, no CSV written.`**: a grain check failed (the 4 checks of [section 7, Grain validation](#7-grain-validation)); the message says which one and by how much.
+- **`ERROR: The database query failed. Is Olist loaded?`**: MySQL answers but a table is missing: load the data (steps 1 to 5 above).
+- **`ERROR: Invalid database settings.`**: `DB_*` in `.env` cannot be turned into a connection URL (a typo, or a password with special characters): check the values.
+- **`ERROR: Cannot write the CSV files ...`**: a file of `output/` is open in another program (Excel, for example), or the folder is not writable. Close it and run again: the old CSV files are kept, the 3 files are replaced only when all 3 were written.
+- **`ERROR: Unexpected error (...)`**: any other problem, shown as one line (type and message); send it to the pipeline owner.
 - **Port 8501 or 3307 already in use**: stop the other program, or change the left-hand port in `docker-compose.yml`.
 - **Running Python directly on your machine** (outside Docker, with `uv sync` then `uv run ...`): set `DB_HOST=localhost` and `DB_PORT=3307` in `.env`.
 
