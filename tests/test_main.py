@@ -91,3 +91,53 @@ def test_run_unknown_host_error_is_also_a_clear_message(monkeypatch, tmp_path, c
 
     assert code == 1
     assert "Cannot reach MySQL" in capsys.readouterr().err
+
+
+def test_run_failed_write_leaves_output_untouched_and_returns_1(ok_pipeline, tmp_path, monkeypatch, capsys):
+    # stale files from a previous run, e.g. vendedores.csv is locked (open in Excel on Windows)
+    for name in ["pedidos", "vendedores", "catalogo_productos"]:
+        (tmp_path / f"{name}.csv").write_text("old")
+    calls = []
+    real_to_csv = pd.DataFrame.to_csv
+
+    def fail_on_second(self, *args, **kwargs):
+        calls.append(1)
+        if len(calls) == 2:
+            raise PermissionError("file is locked")
+        return real_to_csv(self, *args, **kwargs)
+
+    monkeypatch.setattr(pd.DataFrame, "to_csv", fail_on_second)
+
+    code = main.run(engine=object(), output_dir=tmp_path)
+
+    assert code == 1
+    assert {p.name: p.read_text() for p in tmp_path.iterdir()} == {
+        "pedidos.csv": "old",
+        "vendedores.csv": "old",
+        "catalogo_productos.csv": "old",
+    }  # all 3 stale files kept, no temp file left behind
+    err = capsys.readouterr().err
+    assert "Cannot write" in err
+    assert "Traceback" not in err
+
+
+def test_run_unwritable_output_folder_returns_1(ok_pipeline, tmp_path, capsys):
+    blocker = tmp_path / "output"
+    blocker.write_text("I am a file, not a folder")
+
+    code = main.run(engine=object(), output_dir=blocker)
+
+    assert code == 1
+    assert "Cannot write" in capsys.readouterr().err
+
+
+def test_run_unwritable_target_is_detected_before_any_file_is_replaced(ok_pipeline, tmp_path, capsys):
+    # a target that cannot be opened for writing (a locked file on Windows, here a folder)
+    (tmp_path / "pedidos.csv").write_text("old")
+    (tmp_path / "vendedores.csv").mkdir()
+
+    code = main.run(engine=object(), output_dir=tmp_path)
+
+    assert code == 1
+    assert (tmp_path / "pedidos.csv").read_text() == "old"  # pedidos was NOT replaced first
+    assert "Cannot write" in capsys.readouterr().err
