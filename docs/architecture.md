@@ -89,6 +89,12 @@ Until the dashboard reads the real files (T21, T34), `dashboard/mock_data.py` wr
 
 > The safety net is now real: `validate_grain` runs on every `python main.py`, and a failed check leaves `output/` untouched.
 
+### Optional: rerun steps 1 to 4 by itself (`scripts/watch_inputs.py`, T81)
+
+A small loop watches the 9 input files (`INPUT_DIR`, default `kaggle/`). Every 5 seconds it reads the last-modified time of each file. When all 9 exist and have not changed for 3 seconds (so a copy in progress is never loaded), it runs `load_olist.main(INPUT_DIR)` and, only if that succeeds, `python main.py`. If either one fails, it does not retry until the files change again. Same safety net as a manual run: a failed grain check leaves `output/` untouched.
+
+Start it with `uv run python -m scripts.watch_inputs` (with `DB_HOST=localhost` and `DB_PORT=3307` outside Docker). Planned next: a Docker `watcher` service (T82) and a dashboard that reloads when the 3 CSV change (T83).
+
 ### Step 5. The dashboard (`dashboard/`, Streamlit, http://localhost:8501)
 
 | File | What it does |
@@ -119,6 +125,8 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 | `extract`, `transform`, `build_datasets` | T18 | done |
 | `validate_grain` | T19 | done (PR #115 merged) |
 | `main.py`, error handling, CSV writing | T20 | done (3 CSV written on the real database, 111 tests pass) |
+| Watcher: rerun the pipeline when the 9 input CSV change | T81 | done (`scripts/watch_inputs.py`) |
+| Docker `watcher` service, dashboard auto-reload | T82, T83 | planned (OpenSpec written), no code yet |
 | First real CSV files into the dashboard | T21, T34 | planned (OpenSpec written), no code yet |
 | README: ETL and automation explanation | T22 | planned (OpenSpec written), no code yet |
 | Dashboard | T23 to T33, T37 to T39 | done, on the mock data until T21 and T34 bring the real CSV files |
