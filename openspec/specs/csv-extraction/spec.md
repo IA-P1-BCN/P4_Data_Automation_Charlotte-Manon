@@ -269,7 +269,7 @@ The grain validation SHALL run before any file is written, so a failed check lea
 - **THEN** the script prints one `ERROR:` line naming the file and exits with code 1
 
 ### Requirement: Pipeline reruns when the input CSV files change
-`scripts/watch_inputs.py` SHALL poll the 9 input CSV files (the names of `TABLES` in `scripts/load_olist.py`) in the folder given by the `INPUT_DIR` environment variable (default `kaggle`). When their modification times and sizes have been unchanged for 3 seconds and differ from the last handled ones, it SHALL load them into MySQL by calling `load_olist.main(INPUT_DIR)` and, only if the load succeeds (exit code 0), run `python main.py`.
+`scripts/watch_inputs.py` SHALL poll the 9 input CSV files (the names of `TABLES` in `scripts/load_olist.py`) in the folder given by the `INPUT_DIR` environment variable (default `kaggle`). When their modification times and sizes have been unchanged for 3 seconds and differ from the last handled ones, it SHALL load them into MySQL by calling `load_olist.main(INPUT_DIR)` and, only if the load succeeds (exit code 0), run `python main.py`. The first poll after startup counts as a change (nothing was handled yet), so every start runs one full load and ETL. An unexpected error during a run (for example a locked file) SHALL be printed as one `ERROR:` line and SHALL NOT stop the watcher.
 
 #### Scenario: Files change
 - **WHEN** one of the 9 files is modified and then stays unchanged for 3 seconds
