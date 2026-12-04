@@ -209,7 +209,7 @@ P4_Data_Automation/
 ├── scripts/load_olist.py      Loads the Kaggle CSV files into MySQL
 ├── scripts/watch_inputs.py    Reruns the load and the ETL when the 9 input CSV change
 ├── Dockerfile                 One image for the ETL and the dashboard
-├── docker-compose.yml         Services: db (MySQL), etl, dashboard
+├── docker-compose.yml         Services: db (MySQL), etl, watcher, dashboard
 ├── .dockerignore              Files kept out of the Docker image
 ├── pyproject.toml             Dependencies (managed with uv)
 ├── uv.lock                    Exact pinned versions (commit it)
@@ -276,11 +276,36 @@ Enter your `DB_PASSWORD`, then `SHOW DATABASES;` must list `olist`. Leave with `
    ```
 3. Check: `SELECT COUNT(*) FROM orders;` returns 99,441.
 
-**Optional: rerun automatically when the input CSV change**
+### Data freshness
+
+The watcher reruns the load and the ETL whenever the 9 input CSV change, so `output/*.csv` (and the dashboard) stay up to date.
+
+**Start it (Docker):**
 ```bash
-DB_HOST=localhost DB_PORT=3307 uv run python -m scripts.watch_inputs
+docker compose --profile tools up -d watcher
 ```
-The watcher checks the 9 input files every 5 seconds. When they have not changed for 3 seconds, it loads them into MySQL, then runs `main.py`. If a load or the ETL fails, it waits for the files to change again before retrying. A load that fails midway leaves MySQL half replaced (the tables are replaced one by one) while `output/` still holds the previous CSV: fix the input files (any change, even `touch` on one file, makes the watcher run the whole load and ETL again). The folder is `kaggle/` by default; set `INPUT_DIR` to watch another one (for example a mock dataset). Stop it with Ctrl+C.
+It watches `kaggle/` by default. To watch another folder (for example the mock dataset), set `INPUT_DIR` on the host:
+```bash
+INPUT_DIR=./path/to/mock docker compose --profile tools up -d watcher
+```
+(or put `INPUT_DIR=...` in `.env`). The folder is mounted read-only.
+
+**Read its logs:**
+```bash
+docker compose logs -f watcher
+```
+You see `watching ...`, then each run (load, then ETL) and any `ERROR: ...` line. If a run fails, the watcher waits for the files to change before trying again. Stop it with `docker compose stop watcher`.
+
+**Without Docker:** `DB_HOST=localhost DB_PORT=3307 uv run python -m scripts.watch_inputs` (Ctrl+C to stop).
+
+**Check that it works:**
+1. Start the watcher and wait for the first run to end (`3/3 CSV generated` in the logs).
+2. In another terminal, modify an input file, for example `touch kaggle/olist_orders_dataset.csv`.
+3. About 10 seconds later the logs show a new run (load, then ETL) and the files in `output/` have a new date. Reload the dashboard page to see the new figures (automatic reload is planned in T83).
+
+If the ETL fails (for example a grain check), the old `output/*.csv` stay untouched, the error is in `docker compose logs watcher`, and the watcher waits for the files to change before trying again. If the load fails midway, MySQL is left half replaced (the tables are replaced one by one) while `output/` still holds the previous CSV: fix the input files (any change, even `touch` on one file, makes the watcher run the whole load and ETL again).
+
+The watcher checks the 9 files every 5 seconds and starts a run when they have been unchanged for 3 seconds.
 
 **6. Generate the CSV files**
 ```bash

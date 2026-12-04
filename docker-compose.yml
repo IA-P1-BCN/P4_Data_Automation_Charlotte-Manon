@@ -36,6 +36,28 @@ services:
       - ./kaggle:/app/kaggle:ro
     profiles: ["tools"]
 
+  # Always-on: `docker compose --profile tools up -d watcher`. Reruns load + ETL when the 9 input CSV change.
+  watcher:
+    build: .
+    image: p4-olist
+    command: python -m scripts.watch_inputs
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      INPUT_DIR: /app/input # where the folder is mounted inside the container
+      PYTHONUNBUFFERED: "1" # without it, `docker compose logs` shows nothing until the buffer fills
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./output:/app/output
+      - ./queries:/app/queries
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+      - ./main.py:/app/main.py
+      - ${INPUT_DIR:-./kaggle}:/app/input:ro # host folder to watch (default kaggle/), read-only
+    profiles: ["tools"]
   dashboard:
     build: .
     image: p4-olist

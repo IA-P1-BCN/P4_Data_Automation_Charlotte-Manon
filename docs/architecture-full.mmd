@@ -62,7 +62,7 @@ flowchart LR
     CFG -.-> M
     MOCK["dashboard/mock_data.py<br/>makes FAKE CSV files (same columns)<br/>so the dashboard can be built early"]
     MOCK -.-> O
-    W["scripts/watch_inputs.py (T81, optional)<br/>polls the 9 CSV every 5 s; when they are stable for 3 s<br/>reruns load_olist.py then main.py"]
+    W["scripts/watch_inputs.py (T81, optional)<br/>Docker service watcher (T82):<br/>docker compose --profile tools up -d watcher<br/>polls the 9 CSV every 5 s; when they are stable for 3 s<br/>reruns load_olist.py then main.py"]
     W -.->|"files changed"| L
     W -.->|"load OK"| M
     CI["GitHub CI (.github/workflows/ci.yml)<br/>on every pull request: tests, ruff, Docker build"]
