@@ -1,0 +1,121 @@
+customer_id,customer_unique_id,customer_zip_code_prefix,customer_city,customer_state
+mock_customer_0000,mock_unique_0000,30140,belo horizonte,MG
+mock_customer_0001,mock_unique_0000,01037,sao paulo,SP
+mock_customer_0002,mock_unique_0002,40020,salvador,BA
+mock_customer_0003,mock_unique_0003,30140,belo horizonte,MG
+mock_customer_0004,mock_unique_0004,01037,sao paulo,SP
+mock_customer_0005,mock_unique_0005,90010,porto alegre,RS
+mock_customer_0006,mock_unique_0006,30140,belo horizonte,MG
+mock_customer_0007,mock_unique_0007,30140,belo horizonte,MG
+mock_customer_0008,mock_unique_0008,01037,sao paulo,SP
+mock_customer_0009,mock_unique_0009,20040,rio de janeiro,RJ
+mock_customer_0010,mock_unique_0010,01037,sao paulo,SP
+mock_customer_0011,mock_unique_0011,90010,porto alegre,RS
+mock_customer_0012,mock_unique_0012,20040,rio de janeiro,RJ
+mock_customer_0013,mock_unique_0013,40020,salvador,BA
+mock_customer_0014,mock_unique_0014,01037,sao paulo,SP
+mock_customer_0015,mock_unique_0015,01037,sao paulo,SP
+mock_customer_0016,mock_unique_0016,20040,rio de janeiro,RJ
+mock_customer_0017,mock_unique_0017,01037,sao paulo,SP
+mock_customer_0018,mock_unique_0018,40020,salvador,BA
+mock_customer_0019,mock_unique_0019,20040,rio de janeiro,RJ
+mock_customer_0020,mock_unique_0020,30140,belo horizonte,MG
+mock_customer_0021,mock_unique_0021,01037,sao paulo,SP
+mock_customer_0022,mock_unique_0022,90010,porto alegre,RS
+mock_customer_0023,mock_unique_0023,40020,salvador,BA
+mock_customer_0024,mock_unique_0024,30140,belo horizonte,MG
+mock_customer_0025,mock_unique_0025,01037,sao paulo,SP
+mock_customer_0026,mock_unique_0026,20040,rio de janeiro,RJ
+mock_customer_0027,mock_unique_0027,01037,sao paulo,SP
+mock_customer_0028,mock_unique_0028,01037,sao paulo,SP
+mock_customer_0029,mock_unique_0029,30140,belo horizonte,MG
+mock_customer_0030,mock_unique_0030,30140,belo horizonte,MG
+mock_customer_0031,mock_unique_0031,90010,porto alegre,RS
+mock_customer_0032,mock_unique_0032,01037,sao paulo,SP
+mock_customer_0033,mock_unique_0033,01037,sao paulo,SP
+mock_customer_0034,mock_unique_0034,20040,rio de janeiro,RJ
+mock_customer_0035,mock_unique_0035,01037,sao paulo,SP
+mock_customer_0036,mock_unique_0036,01037,sao paulo,SP
+mock_customer_0037,mock_unique_0037,20040,rio de janeiro,RJ
+mock_customer_0038,mock_unique_0038,01037,sao paulo,SP
+mock_customer_0039,mock_unique_0039,30140,belo horizonte,MG
+mock_customer_0040,mock_unique_0040,01037,sao paulo,SP
+mock_customer_0041,mock_unique_0041,40020,salvador,BA
+mock_customer_0042,mock_unique_0042,30140,belo horizonte,MG
+mock_customer_0043,mock_unique_0043,01037,sao paulo,SP
+mock_customer_0044,mock_unique_0044,40020,salvador,BA
+mock_customer_0045,mock_unique_0045,40020,salvador,BA
+mock_customer_0046,mock_unique_0046,01037,sao paulo,SP
+mock_customer_0047,mock_unique_0047,01037,sao paulo,SP
+mock_customer_0048,mock_unique_0048,30140,belo horizonte,MG
+mock_customer_0049,mock_unique_0049,01037,sao paulo,SP
+mock_customer_0050,mock_unique_0050,01037,sao paulo,SP
+mock_customer_0051,mock_unique_0051,01037,sao paulo,SP
+mock_customer_0052,mock_unique_0052,30140,belo horizonte,MG
+mock_customer_0053,mock_unique_0053,30140,belo horizonte,MG
+mock_customer_0054,mock_unique_0054,30140,belo horizonte,MG
+mock_customer_0055,mock_unique_0055,30140,belo horizonte,MG
+mock_customer_0056,mock_unique_0056,20040,rio de janeiro,RJ
+mock_customer_0057,mock_unique_0057,20040,rio de janeiro,RJ
+mock_customer_0058,mock_unique_0058,01037,sao paulo,SP
+mock_customer_0059,mock_unique_0059,01037,sao paulo,SP
+mock_customer_0060,mock_unique_0060,30140,belo horizonte,MG
+mock_customer_0061,mock_unique_0061,20040,rio de janeiro,RJ
+mock_customer_0062,mock_unique_0062,20040,rio de janeiro,RJ
+mock_customer_0063,mock_unique_0063,30140,belo horizonte,MG
+mock_customer_0064,mock_unique_0064,20040,rio de janeiro,RJ
+mock_customer_0065,mock_unique_0065,20040,rio de janeiro,RJ
+mock_customer_0066,mock_unique_0066,20040,rio de janeiro,RJ
+mock_customer_0067,mock_unique_0067,01037,sao paulo,SP
+mock_customer_0068,mock_unique_0068,01037,sao paulo,SP
+mock_customer_0069,mock_unique_0069,01037,sao paulo,SP
+mock_customer_0070,mock_unique_0070,01037,sao paulo,SP
+mock_customer_0071,mock_unique_0071,01037,sao paulo,SP
+mock_customer_0072,mock_unique_0072,40020,salvador,BA
+mock_customer_0073,mock_unique_0073,01037,sao paulo,SP
+mock_customer_0074,mock_unique_0074,01037,sao paulo,SP
+mock_customer_0075,mock_unique_0075,01037,sao paulo,SP
+mock_customer_0076,mock_unique_0076,01037,sao paulo,SP
+mock_customer_0077,mock_unique_0077,30140,belo horizonte,MG
+mock_customer_0078,mock_unique_0078,20040,rio de janeiro,RJ
+mock_customer_0079,mock_unique_0079,30140,belo horizonte,MG
+mock_customer_0080,mock_unique_0080,30140,belo horizonte,MG
+mock_customer_0081,mock_unique_0081,01037,sao paulo,SP
+mock_customer_0082,mock_unique_0082,40020,salvador,BA
+mock_customer_0083,mock_unique_0083,01037,sao paulo,SP
+mock_customer_0084,mock_unique_0084,01037,sao paulo,SP
+mock_customer_0085,mock_unique_0085,01037,sao paulo,SP
+mock_customer_0086,mock_unique_0086,30140,belo horizonte,MG
+mock_customer_0087,mock_unique_0087,20040,rio de janeiro,RJ
+mock_customer_0088,mock_unique_0088,01037,sao paulo,SP
+mock_customer_0089,mock_unique_0089,20040,rio de janeiro,RJ
+mock_customer_0090,mock_unique_0090,01037,sao paulo,SP
+mock_customer_0091,mock_unique_0091,30140,belo horizonte,MG
+mock_customer_0092,mock_unique_0092,01037,sao paulo,SP
+mock_customer_0093,mock_unique_0093,01037,sao paulo,SP
+mock_customer_0094,mock_unique_0094,01037,sao paulo,SP
+mock_customer_0095,mock_unique_0095,20040,rio de janeiro,RJ
+mock_customer_0096,mock_unique_0096,01037,sao paulo,SP
+mock_customer_0097,mock_unique_0097,01037,sao paulo,SP
+mock_customer_0098,mock_unique_0098,01037,sao paulo,SP
+mock_customer_0099,mock_unique_0099,90010,porto alegre,RS
+mock_customer_0100,mock_unique_0100,90010,porto alegre,RS
+mock_customer_0101,mock_unique_0101,30140,belo horizonte,MG
+mock_customer_0102,mock_unique_0102,01037,sao paulo,SP
+mock_customer_0103,mock_unique_0103,90010,porto alegre,RS
+mock_customer_0104,mock_unique_0104,30140,belo horizonte,MG
+mock_customer_0105,mock_unique_0105,30140,belo horizonte,MG
+mock_customer_0106,mock_unique_0106,01037,sao paulo,SP
+mock_customer_0107,mock_unique_0107,01037,sao paulo,SP
+mock_customer_0108,mock_unique_0108,01037,sao paulo,SP
+mock_customer_0109,mock_unique_0109,90010,porto alegre,RS
+mock_customer_0110,mock_unique_0110,20040,rio de janeiro,RJ
+mock_customer_0111,mock_unique_0111,01037,sao paulo,SP
+mock_customer_0112,mock_unique_0112,01037,sao paulo,SP
+mock_customer_0113,mock_unique_0113,20040,rio de janeiro,RJ
+mock_customer_0114,mock_unique_0114,01037,sao paulo,SP
+mock_customer_0115,mock_unique_0115,40020,salvador,BA
+mock_customer_0116,mock_unique_0116,30140,belo horizonte,MG
+mock_customer_0117,mock_unique_0117,30140,belo horizonte,MG
+mock_customer_0118,mock_unique_0118,01037,sao paulo,SP
+mock_customer_0119,mock_unique_0119,20040,rio de janeiro,RJ

@@ -1,0 +1,139 @@
+review_id,order_id,review_score,review_comment_title,review_comment_message,review_creation_date,review_answer_timestamp
+mock_review_0000,mock_order_0000,4,,,2018-08-14 00:00:00,2018-08-14 20:00:00
+mock_review_0001,mock_order_0001,5,titulo,mensagem de teste,2017-11-23 00:00:00,2017-11-23 20:00:00
+mock_review_0002,mock_order_0002,4,,,2018-07-06 00:00:00,2018-07-06 20:00:00
+mock_review_0003,mock_order_0003,5,,,2017-03-13 00:00:00,2017-03-13 20:00:00
+mock_review_0004,mock_order_0004,5,titulo,mensagem de teste,2017-03-06 00:00:00,2017-03-06 20:00:00
+mock_review_0005,mock_order_0005,3,titulo,mensagem de teste,2018-05-29 00:00:00,2018-05-29 20:00:00
+mock_review_0006,mock_order_0006,4,titulo,mensagem de teste,2017-03-16 00:00:00,2017-03-16 20:00:00
+mock_review_0007,mock_order_0007,1,,,2017-02-10 00:00:00,2017-02-10 20:00:00
+mock_review_0008,mock_order_0009,4,,,2018-08-03 00:00:00,2018-08-03 20:00:00
+mock_review_0009,mock_order_0010,3,titulo,mensagem de teste,2018-03-02 00:00:00,2018-03-02 20:00:00
+mock_review_0010,mock_order_0011,5,,,2017-03-07 00:00:00,2017-03-07 20:00:00
+mock_review_0011,mock_order_0012,3,,,2018-06-02 00:00:00,2018-06-02 20:00:00
+mock_review_0012,mock_order_0013,5,titulo,mensagem de teste,2018-06-09 00:00:00,2018-06-09 20:00:00
+mock_review_0013,mock_order_0014,4,,,2018-05-12 00:00:00,2018-05-12 20:00:00
+mock_review_0014,mock_order_0015,4,titulo,mensagem de teste,2018-07-13 00:00:00,2018-07-13 20:00:00
+mock_review_0015,mock_order_0016,4,,,2017-05-31 00:00:00,2017-05-31 20:00:00
+mock_review_0016,mock_order_0017,5,,,2018-08-27 00:00:00,2018-08-27 20:00:00
+mock_review_0017,mock_order_0019,5,titulo,mensagem de teste,2018-05-14 00:00:00,2018-05-14 20:00:00
+mock_review_0018,mock_order_0020,4,,,2018-01-01 00:00:00,2018-01-01 20:00:00
+mock_review_0019,mock_order_0021,5,,,2018-05-06 00:00:00,2018-05-06 20:00:00
+mock_review_0020,mock_order_0022,5,,,2018-01-30 00:00:00,2018-01-30 20:00:00
+mock_review_0021,mock_order_0023,3,,,2018-02-10 00:00:00,2018-02-10 20:00:00
+mock_review_0022,mock_order_0025,5,,,2018-04-27 00:00:00,2018-04-27 20:00:00
+mock_review_0023,mock_order_0026,4,titulo,mensagem de teste,2018-04-03 00:00:00,2018-04-03 20:00:00
+mock_review_0024,mock_order_0027,1,,,2017-04-03 00:00:00,2017-04-03 20:00:00
+mock_review_0025,mock_order_0028,5,,,2018-05-30 00:00:00,2018-05-30 20:00:00
+mock_review_0026,mock_order_0030,2,,,2017-08-02 00:00:00,2017-08-02 20:00:00
+mock_review_0027,mock_order_0031,4,,,2017-11-20 00:00:00,2017-11-20 20:00:00
+mock_review_0028,mock_order_0032,5,,,2018-08-25 00:00:00,2018-08-25 20:00:00
+mock_review_0029,mock_order_0033,2,titulo,mensagem de teste,2018-06-20 00:00:00,2018-06-20 20:00:00
+mock_review_0030,mock_order_0034,5,,,2018-05-31 00:00:00,2018-05-31 20:00:00
+mock_review_0031,mock_order_0035,5,titulo,mensagem de teste,2017-10-16 00:00:00,2017-10-16 20:00:00
+mock_review_0032,mock_order_0036,5,,,2018-05-06 00:00:00,2018-05-06 20:00:00
+mock_review_0033,mock_order_0037,5,,,2017-08-31 00:00:00,2017-08-31 20:00:00
+mock_review_0034,mock_order_0038,5,,,2018-03-01 00:00:00,2018-03-01 20:00:00
+mock_review_0035,mock_order_0039,5,,,2018-02-09 00:00:00,2018-02-09 20:00:00
+mock_review_0036,mock_order_0040,4,,,2017-06-12 00:00:00,2017-06-12 20:00:00
+mock_review_0037,mock_order_0041,3,,,2017-06-18 00:00:00,2017-06-18 20:00:00
+mock_review_0038,mock_order_0042,5,,,2017-02-19 00:00:00,2017-02-19 20:00:00
+mock_review_0039,mock_order_0043,5,,,2017-04-06 00:00:00,2017-04-06 20:00:00
+mock_review_0040,mock_order_0044,3,titulo,mensagem de teste,2017-10-09 00:00:00,2017-10-09 20:00:00
+mock_review_0041,mock_order_0045,5,titulo,mensagem de teste,2017-11-02 00:00:00,2017-11-02 20:00:00
+mock_review_0042,mock_order_0046,1,,,2017-04-19 00:00:00,2017-04-19 20:00:00
+mock_review_0043,mock_order_0047,5,,,2017-09-19 00:00:00,2017-09-19 20:00:00
+mock_review_0044,mock_order_0048,4,,,2018-01-17 00:00:00,2018-01-17 20:00:00
+mock_review_0045,mock_order_0049,1,titulo,mensagem de teste,2017-05-30 00:00:00,2017-05-30 20:00:00
+mock_review_0046,mock_order_0050,1,,,2017-08-04 00:00:00,2017-08-04 20:00:00
+mock_review_0047,mock_order_0051,4,,,2017-08-21 00:00:00,2017-08-21 20:00:00
+mock_review_0048,mock_order_0052,4,,,2017-11-09 00:00:00,2017-11-09 20:00:00
+mock_review_0049,mock_order_0053,1,titulo,mensagem de teste,2017-08-29 00:00:00,2017-08-29 20:00:00
+mock_review_0050,mock_order_0054,4,,,2018-04-02 00:00:00,2018-04-02 20:00:00
+mock_review_0051,mock_order_0055,3,,,2017-07-24 00:00:00,2017-07-24 20:00:00
+mock_review_0052,mock_order_0056,4,titulo,mensagem de teste,2017-10-09 00:00:00,2017-10-09 20:00:00
+mock_review_0053,mock_order_0057,4,,,2017-08-28 00:00:00,2017-08-28 20:00:00
+mock_review_0054,mock_order_0058,4,,,2017-05-08 00:00:00,2017-05-08 20:00:00
+mock_review_0055,mock_order_0059,4,titulo,mensagem de teste,2018-02-26 00:00:00,2018-02-26 20:00:00
+mock_review_0056,mock_order_0060,1,titulo,mensagem de teste,2017-05-30 00:00:00,2017-05-30 20:00:00
+mock_review_0057,mock_order_0061,1,,,2017-07-06 00:00:00,2017-07-06 20:00:00
+mock_review_0058,mock_order_0062,3,,,2018-05-12 00:00:00,2018-05-12 20:00:00
+mock_review_0059,mock_order_0063,5,titulo,mensagem de teste,2018-08-13 00:00:00,2018-08-13 20:00:00
+mock_review_0060,mock_order_0065,5,,,2018-07-20 00:00:00,2018-07-20 20:00:00
+mock_review_0061,mock_order_0066,5,,,2018-06-12 00:00:00,2018-06-12 20:00:00
+mock_review_0062,mock_order_0067,5,titulo,mensagem de teste,2017-11-02 00:00:00,2017-11-02 20:00:00
+mock_review_0063,mock_order_0068,5,,,2018-04-21 00:00:00,2018-04-21 20:00:00
+mock_review_0064,mock_order_0069,4,,,2017-08-02 00:00:00,2017-08-02 20:00:00
+mock_review_0065,mock_order_0070,5,,,2017-10-22 00:00:00,2017-10-22 20:00:00
+mock_review_0066,mock_order_0071,5,,,2017-12-08 00:00:00,2017-12-08 20:00:00
+mock_review_0067,mock_order_0072,5,,,2018-08-17 00:00:00,2018-08-17 20:00:00
+mock_review_0068,mock_order_0073,5,,,2018-06-06 00:00:00,2018-06-06 20:00:00
+mock_review_0069,mock_order_0074,5,,,2017-11-03 00:00:00,2017-11-03 20:00:00
+mock_review_0070,mock_order_0075,5,titulo,mensagem de teste,2018-02-16 00:00:00,2018-02-16 20:00:00
+mock_review_0071,mock_order_0076,5,,,2017-05-14 00:00:00,2017-05-14 20:00:00
+mock_review_0072,mock_order_0077,4,,,2018-05-17 00:00:00,2018-05-17 20:00:00
+mock_review_0073,mock_order_0078,5,titulo,mensagem de teste,2017-12-13 00:00:00,2017-12-13 20:00:00
+mock_review_0074,mock_order_0079,1,titulo,mensagem de teste,2017-11-26 00:00:00,2017-11-26 20:00:00
+mock_review_0075,mock_order_0080,5,,,2018-04-27 00:00:00,2018-04-27 20:00:00
+mock_review_0076,mock_order_0081,5,titulo,mensagem de teste,2018-02-05 00:00:00,2018-02-05 20:00:00
+mock_review_0077,mock_order_0082,1,titulo,mensagem de teste,2017-03-01 00:00:00,2017-03-01 20:00:00
+mock_review_0078,mock_order_0083,5,titulo,mensagem de teste,2017-07-10 00:00:00,2017-07-10 20:00:00
+mock_review_0079,mock_order_0084,1,,,2017-04-26 00:00:00,2017-04-26 20:00:00
+mock_review_0080,mock_order_0085,5,,,2018-04-02 00:00:00,2018-04-02 20:00:00
+mock_review_0081,mock_order_0086,5,,,2017-01-30 00:00:00,2017-01-30 20:00:00
+mock_review_0082,mock_order_0087,5,titulo,mensagem de teste,2017-05-22 00:00:00,2017-05-22 20:00:00
+mock_review_0083,mock_order_0090,5,titulo,mensagem de teste,2017-11-19 00:00:00,2017-11-19 20:00:00
+mock_review_0084,mock_order_0091,1,,,2018-06-20 00:00:00,2018-06-20 20:00:00
+mock_review_0085,mock_order_0092,4,,,2018-07-30 00:00:00,2018-07-30 20:00:00
+mock_review_0086,mock_order_0093,5,,,2017-04-09 00:00:00,2017-04-09 20:00:00
+mock_review_0087,mock_order_0094,1,titulo,mensagem de teste,2018-08-09 00:00:00,2018-08-09 20:00:00
+mock_review_0088,mock_order_0095,5,titulo,mensagem de teste,2018-01-19 00:00:00,2018-01-19 20:00:00
+mock_review_0089,mock_order_0096,4,titulo,mensagem de teste,2018-02-06 00:00:00,2018-02-06 20:00:00
+mock_review_0090,mock_order_0097,4,,,2017-03-16 00:00:00,2017-03-16 20:00:00
+mock_review_0091,mock_order_0098,5,,,2018-01-20 00:00:00,2018-01-20 20:00:00
+mock_review_0092,mock_order_0099,5,,,2018-03-27 00:00:00,2018-03-27 20:00:00
+mock_review_0093,mock_order_0100,4,,,2018-01-02 00:00:00,2018-01-02 20:00:00
+mock_review_0094,mock_order_0101,5,,,2017-03-10 00:00:00,2017-03-10 20:00:00
+mock_review_0095,mock_order_0103,5,,,2018-08-06 00:00:00,2018-08-06 20:00:00
+mock_review_0096,mock_order_0104,4,titulo,mensagem de teste,2018-03-25 00:00:00,2018-03-25 20:00:00
+mock_review_0097,mock_order_0106,5,,,2018-08-17 00:00:00,2018-08-17 20:00:00
+mock_review_0098,mock_order_0107,5,,,2018-08-16 00:00:00,2018-08-16 20:00:00
+mock_review_0099,mock_order_0108,4,,,2017-04-26 00:00:00,2017-04-26 20:00:00
+mock_review_0100,mock_order_0109,5,titulo,mensagem de teste,2018-05-10 00:00:00,2018-05-10 20:00:00
+mock_review_0101,mock_order_0110,3,,,2017-09-20 00:00:00,2017-09-20 20:00:00
+mock_review_0102,mock_order_0111,4,,,2018-01-02 00:00:00,2018-01-02 20:00:00
+mock_review_0103,mock_order_0112,5,titulo,mensagem de teste,2017-10-13 00:00:00,2017-10-13 20:00:00
+mock_review_0104,mock_order_0113,5,,,2018-04-29 00:00:00,2018-04-29 20:00:00
+mock_review_0105,mock_order_0114,5,,,2018-09-12 00:00:00,2018-09-12 20:00:00
+mock_review_0106,mock_order_0116,4,titulo,mensagem de teste,2018-08-01 00:00:00,2018-08-01 20:00:00
+mock_review_0107,mock_order_0117,5,,,2018-08-04 00:00:00,2018-08-04 20:00:00
+mock_review_0108,mock_order_0118,5,,,2017-03-09 00:00:00,2017-03-09 20:00:00
+mock_review_0109,mock_order_0119,5,,,2017-06-09 00:00:00,2017-06-09 20:00:00
+mock_review_0110,mock_order_0120,5,,,2018-03-29 00:00:00,2018-03-29 20:00:00
+mock_review_0111,mock_order_0121,3,titulo,mensagem de teste,2018-01-09 00:00:00,2018-01-09 20:00:00
+mock_review_0112,mock_order_0122,5,,,2017-02-18 00:00:00,2017-02-18 20:00:00
+mock_review_0113,mock_order_0123,3,,,2017-03-12 00:00:00,2017-03-12 20:00:00
+mock_review_0114,mock_order_0124,5,titulo,mensagem de teste,2017-11-21 00:00:00,2017-11-21 20:00:00
+mock_review_0115,mock_order_0125,5,,,2018-01-24 00:00:00,2018-01-24 20:00:00
+mock_review_0116,mock_order_0126,4,,,2017-04-27 00:00:00,2017-04-27 20:00:00
+mock_review_0117,mock_order_0127,5,titulo,mensagem de teste,2017-04-23 00:00:00,2017-04-23 20:00:00
+mock_review_0118,mock_order_0128,2,,,2017-03-27 00:00:00,2017-03-27 20:00:00
+mock_review_0119,mock_order_0129,5,,,2017-12-25 00:00:00,2017-12-25 20:00:00
+mock_review_0120,mock_order_0130,5,,,2017-01-13 00:00:00,2017-01-13 20:00:00
+mock_review_0121,mock_order_0131,1,,,2017-12-27 00:00:00,2017-12-27 20:00:00
+mock_review_0122,mock_order_0132,5,,,2017-10-24 00:00:00,2017-10-24 20:00:00
+mock_review_0123,mock_order_0133,5,,,2017-10-18 00:00:00,2017-10-18 20:00:00
+mock_review_0124,mock_order_0134,1,titulo,mensagem de teste,2018-03-06 00:00:00,2018-03-06 20:00:00
+mock_review_0125,mock_order_0135,5,titulo,mensagem de teste,2017-11-21 00:00:00,2017-11-21 20:00:00
+mock_review_0126,mock_order_0136,4,,,2018-03-31 00:00:00,2018-03-31 20:00:00
+mock_review_0127,mock_order_0137,5,titulo,mensagem de teste,2018-04-23 00:00:00,2018-04-23 20:00:00
+mock_review_0128,mock_order_0139,2,,,2018-05-08 00:00:00,2018-05-08 20:00:00
+mock_review_0129,mock_order_0140,5,titulo,mensagem de teste,2017-11-27 00:00:00,2017-11-27 20:00:00
+mock_review_0130,mock_order_0141,5,,,2017-11-08 00:00:00,2017-11-08 20:00:00
+mock_review_0131,mock_order_0142,3,,,2017-06-01 00:00:00,2017-06-01 20:00:00
+mock_review_0132,mock_order_0143,4,,,2018-01-15 00:00:00,2018-01-15 20:00:00
+mock_review_0133,mock_order_0144,5,,,2017-04-05 00:00:00,2017-04-05 20:00:00
+mock_review_0134,mock_order_0145,5,titulo,mensagem de teste,2018-07-27 00:00:00,2018-07-27 20:00:00
+mock_review_0135,mock_order_0147,5,,,2017-03-19 00:00:00,2017-03-19 20:00:00
+mock_review_0136,mock_order_0148,3,,,2018-05-07 00:00:00,2018-05-07 20:00:00
+mock_review_0137,mock_order_0149,1,,,2017-03-29 00:00:00,2017-03-29 20:00:00
