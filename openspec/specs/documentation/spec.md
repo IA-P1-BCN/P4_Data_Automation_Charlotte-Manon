@@ -52,3 +52,28 @@ The README SHALL explain how new data reaches the dashboard: the 9 input CSV fil
 #### Scenario: A new teammate can try it
 - **WHEN** a teammate follows the section from a clean clone
 - **THEN** they start the watcher, modify an input CSV and see the watcher rerun in its logs and the output files change
+
+### Requirement: T34 Integrate real CSVs with the dashboard and cross-check totals
+The project SHALL deliver T34 (issue #34): Integrate real CSVs with the dashboard and cross-check totals.
+
+#### Scenario: T34 acceptance criteria are met
+- WHEN T34 is reviewed against its acceptance criteria
+- THEN Dashboard shows real data without errors
+- AND Revenue KPI matches MySQL payments
+- AND All 4 charts and 2 filters work
+
+### Requirement: T35 Clean-clone test: run everything from the README only
+The project SHALL deliver T35 (issue #35): Clean-clone test: run everything from the README only.
+
+#### Scenario: T35 acceptance criteria are met
+- WHEN T35 is reviewed against its acceptance criteria
+- THEN Works on a fresh clone
+- AND README fixed where it was unclear
+
+### Requirement: T36 Final README review
+The project SHALL deliver T36 (issue #36): Final README review.
+
+#### Scenario: T36 acceptance criteria are met
+- WHEN T36 is reviewed against its acceptance criteria
+- THEN README complete and in English
+- AND No outdated instructions

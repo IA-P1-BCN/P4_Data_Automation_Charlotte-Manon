@@ -2,5 +2,5 @@
 
 > Mirror of the acceptance criteria of issue #36. Tick them on the issue, not here.
 
-- [ ] 1.1 README complete and in English
-- [ ] 1.2 No outdated instructions
+- [x] 1.1 README complete and in English
+- [x] 1.2 No outdated instructions

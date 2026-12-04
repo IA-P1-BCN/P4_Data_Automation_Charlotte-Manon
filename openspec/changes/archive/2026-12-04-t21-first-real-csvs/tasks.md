@@ -2,5 +2,5 @@
 
 > Mirror of the acceptance criteria of issue #21. Tick them on the issue, not here.
 
-- [ ] 1.1 At least `pedidos.csv` generated from real data
-- [ ] 1.2 Manon notified in the issue
+- [x] 1.1 At least `pedidos.csv` generated from real data
+- [x] 1.2 Manon notified in the issue
