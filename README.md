@@ -166,9 +166,9 @@ Categories axis. It contains year and state, so the dashboard filters apply.
 | `pedidos` | % repeat customers | customers with 2+ orders / unique customers |
 | `pedidos` | % canceled orders | orders with `order_status = canceled` / all orders |
 | `pedidos` | Monthly revenue growth | revenue of the month / revenue of the previous month |
-| `vendedores` | Active sellers | number of rows |
-| `vendedores` | Average revenue per seller | mean of `revenue` |
-| `vendedores` | Top-10 sellers revenue share | revenue of the 10 best sellers / total seller revenue |
+| `catalogo_productos` | Active sellers | distinct `seller_id` with at least one item in the selection (same as the rows of `vendedores` with no filter) |
+| `catalogo_productos` | Average revenue per seller | mean over sellers of the sum of `price` by `seller_id` (= mean of `vendedores.revenue` with no filter) |
+| `catalogo_productos` | Top-10 sellers revenue share | revenue of the 10 best sellers / total seller revenue, from the sum of `price` by `seller_id` |
 | `catalogo_productos` | Revenue per category | sum of `price` by `category_en` |
 | `catalogo_productos` | Average item price | mean of `price` |
 | `catalogo_productos` | Freight share | sum of `freight_value` / sum of `price` |
