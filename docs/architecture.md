@@ -164,8 +164,8 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 | Dashboard "Data as of", banner and refresh | PR #178 | done (`dashboard/freshness.py`) |
 | First real CSV files, dashboard on real data, cross-check | T21, T34 | done (`scripts/crosscheck_dashboard.py`) |
 | README: ETL and automation explanation | T22 | done |
-| End-to-end test: new data updates the dashboard | T84 | planned |
-| Mock Olist CSV in the exact Kaggle format | T85 | planned |
+| End-to-end test: new data updates the dashboard | T84 | on hold |
+| Mock Olist CSV in the exact Kaggle format | T85 | on hold |
 | Clean-clone test, final README review | T35, T36 | done |
 
 ## Run it
