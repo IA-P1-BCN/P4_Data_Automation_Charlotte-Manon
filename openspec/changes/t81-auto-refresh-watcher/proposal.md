@@ -17,8 +17,8 @@ Today the pipeline only runs when someone types the commands. We want a demo whe
 
 ## Impact
 
-- Pipeline task, owner: @Charlottedoulcet (issue number to be added)
+- Pipeline task, owner: @Charlottedoulcet (#173)
 - Reuses `TABLES` and `main()` of `scripts/load_olist.py` (`load_table` already replaces each table, so a rerun never duplicates rows) and `main.py`
 - `load_olist.py` has no `--kaggle-dir` command-line option (noted in closed issue #159): the watcher calls `load_olist.main(INPUT_DIR)` in Python, so no change to `load_olist.py` is needed
 - Demo and test folder: `INPUT_DIR=tests/fixtures/olist_mock` (the 9-CSV mock of issue #159, generator `scripts/make_mock_olist.py`). The fixtures may live on another branch: this change does not depend on them existing, tests use a temporary folder
-- Out of scope: the Docker service (change `auto-refresh-docker-service`), the dashboard refresh (change `auto-refresh-dashboard`), the mock dataset itself
+- Out of scope: the Docker service (change `t82-auto-refresh-docker-service`), the dashboard refresh (change `t83-auto-refresh-dashboard`), the mock dataset itself

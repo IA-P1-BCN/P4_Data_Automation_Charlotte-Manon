@@ -17,7 +17,7 @@ After the ETL rewrites `output/*.csv`, the dashboard shows the new figures only 
 
 ## Impact
 
-- Dashboard task, owner: @ManonChab (issue number to be added). Covers #168
-- Related: open issue #158 "Update button" (a UI button to import new data). The automatic refresh here is an alternative to it that complements it; this change decides nothing about that button
+- Dashboard task, owner: @ManonChab (#158). Covers #168
+- The original request in #158 was a manual "update data" button in the UI; this change adds the automatic refresh and decides nothing about that button, which stays an open idea
 - `load_csv` is already cached with the file modification time in the cache key, so a rerun re-reads a rewritten file
-- Out of scope: the watcher and the Docker service (changes `auto-refresh-watcher`, `auto-refresh-docker-service`), the mock dataset
+- Out of scope: the watcher and the Docker service (changes `t81-auto-refresh-watcher`, `t82-auto-refresh-docker-service`), the mock dataset
