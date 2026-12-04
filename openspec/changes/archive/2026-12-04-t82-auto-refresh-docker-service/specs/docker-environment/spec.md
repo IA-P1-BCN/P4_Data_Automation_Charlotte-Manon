@@ -16,5 +16,5 @@
 - **THEN** within one minute the `output/*.csv` files are rewritten
 
 #### Scenario: Another input folder
-- **WHEN** `INPUT_DIR` (on the host) points to `tests/fixtures/olist_mock`
+- **WHEN** `INPUT_DIR` (on the host) points to a folder of 9 CSV files (for example the mock of issue #176)
 - **THEN** the watcher watches the mock files instead of the Kaggle ones
