@@ -260,6 +260,7 @@ def state_map_figure(states: pd.DataFrame, geojson: dict, selected: Collection[s
 # --- Time axis (T29) ---------------------------------------------------------------------------------
 
 STABLE_TICKET_CHANGE = 0.05  # within this change, growth is attributed to the number of orders
+MAX_MONTHS_WITH_MARKERS = 12  # up to this many months each month gets a point and a tick; beyond, a plain line
 SURFACE_COLORS = {"light": "#ffffff", "dark": "#0e1117"}  # Streamlit's page background, for the marker ring
 
 
@@ -343,11 +344,13 @@ def monthly_trend_figure(monthly: pd.DataFrame, theme: str = "light") -> go.Figu
     surface = SURFACE_COLORS.get(theme, SURFACE_COLORS["light"])
     title, subtitle = growth_headline(monthly)
     months = monthly.index.to_timestamp()
+    few_months = len(monthly) <= MAX_MONTHS_WITH_MARKERS
     peak = monthly["revenue"].idxmax()
     peak_revenue = monthly.loc[peak, "revenue"]
     figure = go.Figure([
         go.Scatter(
-            x=months, y=monthly["revenue"], mode="lines", line={"color": accent, "width": 2},
+            x=months, y=monthly["revenue"], mode="lines+markers" if few_months else "lines",
+            line={"color": accent, "width": 2}, marker={"color": accent, "size": 7},
             customdata=list(zip(monthly["revenue"].map(format_amount), monthly["orders"].map(format_count),
                                 monthly["average_ticket"].map(format_amount))),
             hovertemplate=("Revenue: %{customdata[0]}<br>Orders: %{customdata[1]}"
@@ -363,7 +366,9 @@ def monthly_trend_figure(monthly: pd.DataFrame, theme: str = "light") -> go.Figu
         title={"text": title, "subtitle": {"text": subtitle or ""}},
         showlegend=False, hovermode="x unified", margin={"t": 90},
     )
-    figure.update_xaxes(title_text="Purchase month", tickformat="%b %Y", hoverformat="%B %Y")
+    # One tick per month while there are few: left to itself Plotly picks day ticks, all reading "Oct 2016".
+    figure.update_xaxes(title_text="Purchase month", tickformat="%b %Y", hoverformat="%B %Y",
+                        dtick="M1" if few_months else None)
     figure.update_yaxes(title_text="Revenue (R$)", tickprefix="R$ ", tickformat="~s", range=[0, peak_revenue * 1.2])
     return figure
 

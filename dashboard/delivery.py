@@ -74,6 +74,16 @@ def review_gap_headline(by_lateness: pd.DataFrame) -> str:
     return f"Late orders score {abs(gap):.1f} points {direction}: {late:.1f} vs {on_time:.1f}"
 
 
+def small_group_caption(by_lateness: pd.DataFrame) -> str | None:
+    """Warning when the on-time or late bar rests on fewer than MIN_COMPARISON_ORDERS reviewed orders."""
+    small = [f"{group.lower()} ({format_count(by_lateness.loc[group, 'orders'])})"
+             for group in (ON_TIME, LATE) if by_lateness.loc[group, "orders"] < MIN_COMPARISON_ORDERS]
+    if not small:
+        return None
+    return (f"Small sample: the {' and '.join(small)} bar rests on fewer than {MIN_COMPARISON_ORDERS} "
+            "reviewed orders, read the gap as indicative.")
+
+
 def missing_review_caption(left_out: int) -> str | None:
     if left_out == 0:
         return None
