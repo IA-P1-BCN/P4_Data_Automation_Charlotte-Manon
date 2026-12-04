@@ -58,6 +58,7 @@ services:
       - ./main.py:/app/main.py
       - ${INPUT_DIR:-./kaggle}:/app/input:ro # host folder to watch (default kaggle/), read-only
     profiles: ["tools"]
+
   dashboard:
     build: .
     image: p4-olist
