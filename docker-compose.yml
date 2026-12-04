@@ -1,0 +1,73 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+    ports:
+      # host 3307 so it never clashes with a local MySQL; 127.0.0.1 so only your machine can reach it
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # On demand: `docker compose run --rm etl`
+  etl:
+    build: .
+    image: p4-olist # same image as the dashboard: built once, shared
+    command: python main.py
+    env_file: .env
+    environment: # inside Docker the database is the `db` service; this wins over `.env`, which keeps the host values
+      DB_HOST: db
+      DB_PORT: "3306"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./output:/app/output
+      - ./queries:/app/queries
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+      - ./main.py:/app/main.py
+      - ./kaggle:/app/kaggle:ro
+    profiles: ["tools"]
+
+  # Always-on: `docker compose --profile tools up -d watcher`. Reruns load + ETL when the 9 input CSV change.
+  watcher:
+    build: .
+    image: p4-olist
+    command: python -m scripts.watch_inputs
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      INPUT_DIR: /app/input # where the folder is mounted inside the container
+      PYTHONUNBUFFERED: "1" # without it, `docker compose logs` shows nothing until the buffer fills
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./output:/app/output
+      - ./queries:/app/queries
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+      - ./main.py:/app/main.py
+      - ${INPUT_DIR:-./kaggle}:/app/input:ro # host folder to watch (default kaggle/), read-only
+    profiles: ["tools"]
+
+  dashboard:
+    build: .
+    image: p4-olist
+    command: streamlit run dashboard/app.py --server.address 0.0.0.0 --server.port 8501
+    ports:
+      - "127.0.0.1:8501:8501" # only your machine, the dashboard has no login
+    volumes:
+      - ./output:/app/output:ro
+      - ./dashboard:/app/dashboard
+
+volumes:
+  db_data:

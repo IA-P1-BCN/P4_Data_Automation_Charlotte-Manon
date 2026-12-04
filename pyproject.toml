@@ -1,0 +1,31 @@
+[project]
+name = "p4-data-automation"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "mysql-connector-python>=26.10.0",
+    "pandas>=3.1.2",
+    "plotly>=7.2.0",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.1.9",
+    "streamlit>=1.67.0",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]  # pycodestyle errors (incl. line length), pyflakes, import order
+
+[tool.ruff.lint.isort]
+known-first-party = ["charts", "delivery", "kpis", "tables", "mock_data", "load_olist"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "dashboard", "scripts"]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
