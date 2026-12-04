@@ -2,6 +2,7 @@
 .venv
 .env
 kaggle/
+kaggle_update/
 output/*.csv
 __pycache__/
 *.pyc
