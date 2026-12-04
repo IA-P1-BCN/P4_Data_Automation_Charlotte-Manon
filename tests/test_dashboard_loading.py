@@ -190,3 +190,24 @@ def test_a_rewritten_file_is_read_again_and_flagged_as_new_data(output_dir, monk
     assert first["pedidos"]["order_id"].tolist() == ["o1"]
     assert second["pedidos"]["order_id"].tolist() == ["o2"]
     assert not has_new_data(app.st.session_state[app.SHOWN_VERSIONS_KEY], app.csv_versions())
+
+
+# --- #169: reset button, active filters line, filters in the URL ---
+
+
+def test_describe_filters_names_the_active_filters():
+    assert app.describe_filters(app.Filters(years=[], states=[])) == "Filters: all years · all states"
+    assert app.describe_filters(app.Filters(years=[2017, 2018], states=["RJ", "SP"])) == "Filters: 2017, 2018 · RJ, SP"
+    assert app.describe_filters(app.Filters(years=[2017], states=[])) == "Filters: 2017 · all states"
+
+
+def test_reset_filters_empties_both_selections(monkeypatch):
+    monkeypatch.setattr(app.st, "session_state", {app.YEAR_FILTER_KEY: [2017], app.STATE_FILTER_KEY: ["SP"]})
+
+    app.reset_filters()
+
+    assert app.st.session_state == {app.YEAR_FILTER_KEY: [], app.STATE_FILTER_KEY: []}
+
+
+def test_the_filter_keys_are_the_url_parameters_of_the_issue():
+    assert (app.YEAR_FILTER_KEY, app.STATE_FILTER_KEY) == ("year", "state")  # ?year=2017&state=SP
