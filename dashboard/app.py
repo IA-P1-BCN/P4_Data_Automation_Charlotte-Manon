@@ -44,6 +44,7 @@ from delivery import (
     score_by_band,
     score_by_lateness,
     scored_orders,
+    small_group_caption,
 )
 from kpis import (
     Kpi,
@@ -51,8 +52,10 @@ from kpis import (
     comparison_note,
     customer_and_service_kpis,
     headline,
+    headline_fallback,
     required_kpis,
     seller_kpis,
+    small_sample_note,
     year_comparison,
 )
 from tables import state_summary, to_csv_bytes
@@ -108,6 +111,9 @@ def main() -> None:
     comparison = previous_year_comparison(datasets["pedidos"], filters)
     render_headline(filtered["pedidos"], comparison)
     st.caption(f"{len(filtered['pedidos']):,} orders shown")
+    sample_note = small_sample_note(len(filtered["pedidos"]))
+    if sample_note:
+        st.warning(sample_note, icon="⚠️")
     render_kpis(filtered["pedidos"], comparison)
     overview_tab, delivery_tab = st.tabs(["Overview", "Delivery and satisfaction"])
     with overview_tab:
@@ -256,6 +262,8 @@ def render_headline(pedidos: pd.DataFrame, comparison: YearComparison | None) ->
     sentence = headline(pedidos, comparison)
     if sentence:
         st.markdown(f"### {sentence}")
+    else:
+        st.markdown(f"##### {headline_fallback(pedidos)}")
 
 
 def render_kpis(pedidos: pd.DataFrame, comparison: YearComparison | None) -> None:
@@ -308,6 +316,8 @@ def render_state_revenue_section(pedidos: pd.DataFrame, all_pedidos: pd.DataFram
         key=MAP_KEY, on_select=partial(toggle_clicked_state, available=tuple(map_states.index)),
         selection_mode="points",
     )
+    st.caption("The map always shows every state of the selected years, so a click can add one to the "
+               "selection: its title and colours ignore the state filter.")
     st.button("Clear the state selection", on_click=clear_state_selection, disabled=not filters.states)
 
 
@@ -381,9 +391,9 @@ def render_delivery_tab(pedidos: pd.DataFrame) -> None:
     if can_compare(scored):
         by_lateness, by_band = score_by_lateness(scored), score_by_band(scored)
         st.plotly_chart(review_figure(by_lateness, by_band, theme=theme))
-        caption = missing_review_caption(without_review)
-        if caption:
-            st.caption(caption)
+        for caption in (small_group_caption(by_lateness), missing_review_caption(without_review)):
+            if caption:
+                st.caption(caption)
         show_figures(review_table(by_lateness, by_band))
     else:
         st.info("Too few delivered orders with a review, or none on time or none late, to compare the scores. "

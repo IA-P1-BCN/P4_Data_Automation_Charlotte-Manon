@@ -3,7 +3,15 @@
 import pandas as pd
 import pytest
 
-from kpis import MISSING_VALUE, customer_and_service_kpis, required_kpis, seller_kpis
+from kpis import (
+    MISSING_VALUE,
+    customer_and_service_kpis,
+    headline,
+    headline_fallback,
+    required_kpis,
+    seller_kpis,
+    small_sample_note,
+)
 
 # Same nullable dtypes as the dashboard's CSV loading (dashboard/app.py, CSV_DTYPES).
 PEDIDOS_DTYPES = {
@@ -79,3 +87,24 @@ def test_seller_kpis():
     assert active.value == "12"
     assert average.value == "R$ 92"
     assert share.value == "90.9 %"
+
+
+def test_headline_fallback_says_why_the_headline_is_missing(pedidos):
+    assert headline(pedidos) is None
+    assert headline_fallback(pedidos) == "Only 4 orders in this selection: too few for a headline (at least 30)."
+    assert headline_fallback(pedidos.head(1)).startswith("Only 1 order in this selection")
+
+
+def test_headline_fallback_without_a_delivered_order():
+    not_delivered = make_pedidos([
+        {"customer_unique_id": str(index), "payment_total": 10.0, "delivery_days": pd.NA, "is_late": pd.NA,
+         "review_score": None} for index in range(40)])
+    assert headline(not_delivered) is None
+    assert headline_fallback(not_delivered) == (
+        "No delivered order in this selection, so there is no late-delivery headline.")
+
+
+def test_small_sample_note_only_under_the_threshold():
+    assert small_sample_note(2) == ("Small sample (2 orders, under 30): "
+                                    "averages and shares can swing a lot, read them as indicative.")
+    assert small_sample_note(30) is None

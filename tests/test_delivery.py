@@ -21,6 +21,7 @@ from delivery import (
     score_by_band,
     score_by_lateness,
     scored_orders,
+    small_group_caption,
 )
 
 
@@ -157,3 +158,15 @@ def test_late_ranking_table_follows_the_bars(states):
     table = late_ranking_table(ranking)
     assert list(table.index) == ["RJ", "SP"]
     assert list(table["Late rate"]) == ["30.0 %", "10.0 %"]
+
+
+def test_small_group_caption_names_the_thin_bar():
+    def summary(on_time_orders, late_orders):
+        return pd.DataFrame({"score": [4.0, 2.0], "orders": [on_time_orders, late_orders]}, index=[ON_TIME, LATE])
+
+    assert small_group_caption(summary(261, 3)) == (
+        "Small sample: the late (3) bar rests on fewer than 30 reviewed orders, read the gap as indicative.")
+    assert small_group_caption(summary(12, 5)) == (
+        "Small sample: the on time (12) and late (5) bar rests on fewer than 30 reviewed orders, "
+        "read the gap as indicative.")
+    assert small_group_caption(summary(100, 40)) is None

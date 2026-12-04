@@ -15,6 +15,7 @@ SPARSE_EDGE_SHARE = 0.05  # months below this share of the busiest month's order
 MIN_TREND_MONTHS = 3  # a trend line needs at least this many months
 MIN_SHARED_MONTHS = 3  # a change against the previous year needs at least this many months in both years
 MIN_HEADLINE_ORDERS = 30  # under this, the headline sentence would rest on too few orders
+MIN_SAMPLE_ORDERS = 30  # under this, a figure is flagged as a small sample
 
 
 @dataclass(frozen=True)
@@ -259,6 +260,22 @@ def headline(pedidos: pd.DataFrame, comparison: YearComparison | None = None) ->
     direction = "up" if revenue_change >= 0 else "down"
     return (f"Revenue is {direction} {abs(revenue_change) * 100:.1f} % on {comparison.previous_year} "
             f"over the same months, and {late_part}")
+
+
+def headline_fallback(pedidos: pd.DataFrame) -> str:
+    """The sentence shown in place of the headline when `headline` returns None, saying why."""
+    if len(pedidos) < MIN_HEADLINE_ORDERS:
+        return (f"Only {len(pedidos):,} {'order' if len(pedidos) == 1 else 'orders'} in this selection: "
+                f"too few for a headline (at least {MIN_HEADLINE_ORDERS}).")
+    return "No delivered order in this selection, so there is no late-delivery headline."
+
+
+def small_sample_note(order_count: int) -> str | None:
+    """Warning shown with the figures when the selection is small; None otherwise."""
+    if order_count >= MIN_SAMPLE_ORDERS:
+        return None
+    return (f"Small sample ({order_count:,} orders, under {MIN_SAMPLE_ORDERS}): "
+            "averages and shares can swing a lot, read them as indicative.")
 
 
 # --- Seller KPIs (not filtered) ---------------------------------------------------------------------------

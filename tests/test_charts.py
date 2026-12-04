@@ -381,3 +381,23 @@ def test_map_fades_the_states_outside_the_selection(mini_geojson):
     assert unselected_map.selectedpoints is None
     assert list(selected_map.selectedpoints) == [1]  # RJ is the second row, SP the biggest
     assert selected_map.unselected.marker.opacity < 1
+
+
+def test_monthly_figure_with_few_months_has_a_point_and_a_tick_per_month():
+    monthly = monthly_trend(make_monthly_pedidos([(2016, 9, 1, 136.23), (2016, 10, 1, 69.02)]))
+    line = monthly_trend_figure(monthly).data[0]
+    assert line.mode == "lines+markers"
+    assert monthly_trend_figure(monthly).layout.xaxis.dtick == "M1"
+
+
+def test_monthly_figure_with_a_single_month_still_draws_it():
+    figure = monthly_trend_figure(monthly_trend(make_monthly_pedidos([(2016, 10, 5, 100.0)])))
+    assert figure.data[0].mode == "lines+markers"
+    assert figure.layout.xaxis.dtick == "M1"
+
+
+def test_monthly_figure_over_many_months_is_a_plain_line_with_automatic_ticks():
+    months = [(2017 + (index // 12), index % 12 + 1, 1, 100.0) for index in range(24)]
+    figure = monthly_trend_figure(monthly_trend(make_monthly_pedidos(months)))
+    assert figure.data[0].mode == "lines"
+    assert figure.layout.xaxis.dtick is None
