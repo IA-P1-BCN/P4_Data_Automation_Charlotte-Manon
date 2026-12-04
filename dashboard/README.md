@@ -40,7 +40,7 @@ Each figure is a bordered card with a small monthly trend (without the thin firs
 
 The look (colours, corner radius, heading font, light and dark) is set in `.streamlit/config.toml`, from the same palette as the charts. After editing it, rebuild: `docker compose up --build dashboard`.
 
-3 more **seller KPIs** (active sellers, average revenue per seller, top-10 sellers revenue share) sit above the seller charts, see "Top sellers and categories" below. They come from `vendedores.csv`, so the filters do not apply to them.
+3 more **seller KPIs** (active sellers, average revenue per seller, top-10 sellers revenue share) sit above the seller charts, see "Top sellers and categories" below. They are computed from the sold items of `catalogo_productos.csv`, so they follow the year and state filters (with no filter they equal the `vendedores.csv` figures).
 
 ## Charts
 
@@ -72,14 +72,14 @@ Under the revenue-by-state bars, a map colours each state by revenue (darker = m
 
 ### Summary table and downloads
 
-"Summary by state" lists, per customer state of the selection, orders, revenue, average ticket, late deliveries, delivery time and review score. Click a column header to sort. Two buttons download CSVs that follow the filters: the table as shown, and the filtered orders row by row. The orders file has every column of `pedidos.csv`, including the pseudonymous `customer_unique_id` (the Olist customer id, not a name or an address).
+"Summary by state" lists, per customer state of the selection, orders, revenue, average ticket, late deliveries, delivery time and review score. Click a column header to sort; the table shows all states without scrolling and the late-deliveries column has a bar, so the worst states stand out. Two buttons download CSVs that follow the filters: the table as shown, and the filtered orders row by row. The orders file has every column of `pedidos.csv`, including the pseudonymous `customer_unique_id` (the Olist customer id, not a name or an address).
 
 ## Filters
 
 The sidebar has two filters: **purchase year** and **customer state**. Leaving a filter empty means "all".
 
 - They apply to `pedidos.csv` (KPIs, customers, states and time charts) and `catalogo_productos.csv` (top sellers and categories charts), which both have `purchase_year` and `customer_state`.
-- They do **not** apply to `vendedores.csv`: a seller has no purchase year or customer state, so seller KPIs always cover all years and states.
+- `vendedores.csv` has no purchase year or customer state, so the seller KPIs are computed from `catalogo_productos.csv` instead (same seller revenue, see main README section 5.4) and follow the filters.
 - **Reset filters** (sidebar button, disabled when nothing is selected) clears both filters at once.
 - The active filters are repeated in one line under the title (`Filters: 2017 · SP, RJ`), because the sidebar can be collapsed.
 - The filters live in the URL: `?year=2017&state=SP&state=RJ` opens the dashboard on that view, so a view can be shared by copying the address. A value that is not in the data is ignored.
@@ -88,7 +88,7 @@ The sidebar has two filters: **purchase year** and **customer state**. Leaving a
 
 Two bar charts of the **top 10** by revenue (sum of item `price`, no freight), built from `catalogo_productos.csv`, so they follow the year and state filters. Seller ids are shortened to 8 characters on the axis (full id in the tooltip); items without a category are grouped as `unknown`.
 
-Above them, three **seller KPIs** from `vendedores.csv` (active sellers, average revenue per seller, top-10 sellers revenue share). They are **not filtered**: they always cover all years and states.
+Above them, three **seller KPIs** (active sellers, average revenue per seller, top-10 sellers revenue share), computed from the same filtered items: a seller counts as active when it sold at least one item in the selection.
 
 ## Tests
 

@@ -78,15 +78,37 @@ def test_empty_selection_shows_missing_value_for_undefined_ratios():
     }
 
 
+def sold_items(revenues: list[float]) -> pd.DataFrame:
+    """One item per seller, plus a second item for the first seller (sellers are summed, not counted per row)."""
+    items = pd.DataFrame({"seller_id": [f"s{i}" for i in range(len(revenues))], "price": revenues})
+    return pd.concat([items, pd.DataFrame({"seller_id": ["s0"], "price": [0.0]})], ignore_index=True)
+
+
 def test_seller_kpis():
     # 10 sellers at 100 and 2 at 50: total 1100, average 91.67, the 10 best bring 1000.
-    vendedores = pd.DataFrame({"revenue": [100.0] * 10 + [50.0] * 2})
-
-    active, average, share = seller_kpis(vendedores)
+    active, average, share = seller_kpis(sold_items([100.0] * 10 + [50.0] * 2))
 
     assert active.value == "12"
     assert average.value == "R$ 92"
     assert share.value == "90.9 %"
+
+
+def test_seller_kpis_follow_the_selection():
+    items = pd.DataFrame({"seller_id": ["a", "a", "b"], "price": [30.0, 20.0, 10.0],
+                          "purchase_year": [2017, 2018, 2018]})
+
+    active, average, _ = seller_kpis(items[items["purchase_year"] == 2018])
+
+    assert active.value == "2"
+    assert average.value == "R$ 15"
+
+
+def test_seller_kpis_with_no_item_sold():
+    active, average, share = seller_kpis(pd.DataFrame({"seller_id": [], "price": []}))
+
+    assert active.value == "0"
+    assert average.value == MISSING_VALUE
+    assert share.value == MISSING_VALUE
 
 
 def test_headline_fallback_says_why_the_headline_is_missing(pedidos):
