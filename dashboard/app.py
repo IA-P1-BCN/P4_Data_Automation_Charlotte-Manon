@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+from freshness import DataVersions, current_versions, data_as_of, has_new_data
 
 from charts import (
     customer_segments,
@@ -90,6 +91,8 @@ MOCK_COMMAND = (
     "python dashboard/mock_data.py"
 )
 
+SHOWN_VERSIONS_KEY = "shown_data_versions"  # session state: modification times of the CSVs the last run loaded
+NEW_DATA_CHECK_EVERY = "30s"
 STATE_FILTER_KEY = "state_filter"
 MAP_KEY = "state_map"
 MOCK_ID_COLUMNS = {"pedidos": "order_id", "vendedores": "seller_id", "catalogo_productos": "order_id"}
@@ -99,6 +102,7 @@ def main() -> None:
     st.set_page_config(page_title="Olist dashboard", page_icon="📦", layout="wide")
     st.title("Olist marketplace dashboard")
     datasets = load_datasets()
+    render_data_freshness()
     if is_mock_data(datasets):
         show_mock_banner()
     filters = render_sidebar_filters(datasets["pedidos"])
@@ -133,9 +137,11 @@ def load_datasets() -> dict[str, pd.DataFrame]:
         show_missing_data(missing)
         st.stop()
     datasets = {}
+    versions = csv_versions()
+    st.session_state[SHOWN_VERSIONS_KEY] = versions
     for name in CSV_DTYPES:
         try:
-            datasets[name] = load_csv(name, csv_path(name).stat().st_mtime)
+            datasets[name] = load_csv(name, versions[name])
         except (ValueError, KeyError) as error:  # a corrupt, partial or wrong-schema file
             show_unreadable_csv(name, error)
             st.stop()
@@ -144,6 +150,33 @@ def load_datasets() -> dict[str, pd.DataFrame]:
 
 def csv_path(name: str) -> Path:
     return OUTPUT_DIR / f"{name}.csv"
+
+
+def csv_versions() -> DataVersions:
+    """Modification time of each contract CSV on disk now."""
+    return current_versions({name: csv_path(name) for name in CSV_DTYPES})
+
+
+def render_data_freshness() -> None:
+    """'Data as of' date with a Refresh button, and a banner when the files changed since the last load.
+
+    The latest files always win: every run of the page (any click, or Refresh) reloads what is on disk, and the
+    mtime in the `load_csv` cache key makes a rewritten file miss the cache. The date shown is the one of the files
+    this run loaded; the banner only tells an idle page that newer files exist.
+    """
+    date_column, button_column = st.columns([0.8, 0.2], vertical_alignment="center")
+    date_column.caption(data_as_of(st.session_state[SHOWN_VERSIONS_KEY]))
+    button_column.button("Refresh data", key="refresh_header")  # a click reruns the page, which reloads the files
+    render_new_data_banner()
+
+
+@st.fragment(run_every=NEW_DATA_CHECK_EVERY)
+def render_new_data_banner() -> None:
+    """Checks the files every NEW_DATA_CHECK_EVERY, without rerunning the whole page."""
+    if has_new_data(st.session_state[SHOWN_VERSIONS_KEY], csv_versions()):
+        st.info("New data is available: the files in `output/` changed since this page was loaded.", icon="🔄")
+        if st.button("Refresh now", key="refresh_banner"):
+            st.rerun()  # a fragment only reruns itself: the whole page must reload the data
 
 
 def missing_csv_names() -> list[str]:

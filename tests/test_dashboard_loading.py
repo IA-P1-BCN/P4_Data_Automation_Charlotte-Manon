@@ -1,8 +1,11 @@
 """Loading the 3 contract CSVs in the dashboard: clear failures instead of a traceback, mock detection, filters."""
 
+import os
+
 import app
 import pandas as pd
 import pytest
+from freshness import has_new_data
 from test_catalogo_productos_sql import CONTRACT_COLUMNS as CATALOGO_CONTRACT
 from test_pedidos_sql import CONTRACT_COLUMNS as PEDIDOS_CONTRACT
 from test_vendedores_sql import CONTRACT_COLUMNS as VENDEDORES_CONTRACT
@@ -148,3 +151,42 @@ def test_load_csv_turns_a_decimal_in_an_integer_column_into_a_value_error(output
 
     with pytest.raises(ValueError, match="does not fit its column type"):
         app.load_csv("pedidos", modified_time=5.0)
+
+
+# --- #168/#180: the latest files win, and the page records which ones it showed ---
+
+
+def write_valid_csvs(output_dir, order_id: str) -> None:
+    pedidos = one_row_pedidos().assign(order_id=order_id)
+    pedidos.to_csv(output_dir / "pedidos.csv", index=False)
+    pd.DataFrame([{"seller_id": "s1", "seller_state": "SP", "n_orders": 1, "n_items": 1, "revenue": 10.0,
+                   "avg_review_score": 5.0}]).to_csv(output_dir / "vendedores.csv", index=False)
+    pd.DataFrame([{"order_id": order_id, "order_item_id": 1, "category_en": "toys", "seller_id": "s1", "price": 10.0,
+                   "freight_value": 1.0, "purchase_year": 2018, "customer_state": "SP"}]).to_csv(
+        output_dir / "catalogo_productos.csv", index=False)
+
+
+def test_load_datasets_records_the_versions_it_showed(output_dir, monkeypatch):
+    monkeypatch.setattr(app.st, "session_state", {})
+    write_valid_csvs(output_dir, "o1")
+
+    app.load_datasets()
+
+    assert app.st.session_state[app.SHOWN_VERSIONS_KEY] == app.csv_versions()
+    assert set(app.csv_versions()) == set(app.CSV_DTYPES)
+
+
+def test_a_rewritten_file_is_read_again_and_flagged_as_new_data(output_dir, monkeypatch):
+    monkeypatch.setattr(app.st, "session_state", {})
+    write_valid_csvs(output_dir, "o1")
+    first = app.load_datasets()
+    shown = app.st.session_state[app.SHOWN_VERSIONS_KEY]
+
+    write_valid_csvs(output_dir, "o2")
+    os.utime(output_dir / "pedidos.csv", (shown["pedidos"] + 10, shown["pedidos"] + 10))
+    assert has_new_data(shown, app.csv_versions())  # what the banner checks, before any rerun
+
+    second = app.load_datasets()  # a rerun of the page: the latest file wins, no cache to clear
+    assert first["pedidos"]["order_id"].tolist() == ["o1"]
+    assert second["pedidos"]["order_id"].tolist() == ["o2"]
+    assert not has_new_data(app.st.session_state[app.SHOWN_VERSIONS_KEY], app.csv_versions())
