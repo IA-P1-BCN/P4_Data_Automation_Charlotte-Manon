@@ -269,3 +269,24 @@ def test_run_pandas_wrapped_connection_error_says_cannot_reach_mysql(monkeypatch
 
     assert code == 1
     assert "Cannot reach MySQL" in capsys.readouterr().err
+
+
+def test_run_pandas_error_without_database_cause_is_one_unexpected_error_line(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(main, "build_datasets", lambda engine: (_ for _ in ()).throw(pd.errors.DatabaseError("a\nb")))
+
+    code = main.run(engine=object(), output_dir=tmp_path)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert err.startswith("ERROR: Unexpected error (DatabaseError)")
+    assert len(err.strip().splitlines()) == 1
+
+
+def test_run_any_other_multiline_error_is_collapsed_to_one_line(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(main, "build_datasets", lambda engine: (_ for _ in ()).throw(RuntimeError("a\nb")))
+
+    code = main.run(engine=object(), output_dir=tmp_path)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert err.strip() == "ERROR: Unexpected error (RuntimeError): a b"

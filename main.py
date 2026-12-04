@@ -44,6 +44,11 @@ def _write_csvs(datasets: dict[str, DataFrame], output_dir: Path) -> None:
             print(f"  wrote {name}.csv ({len(df)} rows)")
 
 
+def _unexpected(e: Exception) -> int:
+    """One-line 'Unexpected error', even when the message spans several lines (pandas does that)."""
+    return _fail(f"Unexpected error ({type(e).__name__}): {' '.join(str(e).split())}")
+
+
 def _is_connection_error(e: DatabaseError) -> bool:
     return isinstance(e, OperationalError) or getattr(e.orig, "errno", None) in CONNECTION_ERRNOS
 
@@ -65,15 +70,14 @@ def run(engine: Engine | None = None, output_dir: Path = OUTPUT_DIR) -> int:
         return _fail(f"Validation failed, no CSV written. {e}")
     except (DatabaseError, PandasDatabaseError) as e:
         # pandas.read_sql re-raises driver errors as its own DatabaseError, the SQLAlchemy one is __cause__
-        cause = e if isinstance(e, DatabaseError) else e.__cause__
-        if not isinstance(cause, DatabaseError):  # a pandas error not caused by the database
-            return _fail(f"Unexpected error ({type(e).__name__}): {' '.join(str(e).split())}")
-        e = cause
-        if _is_connection_error(e):
-            return _fail(f"Cannot reach MySQL. Is the container up and the .env correct? ({e.orig})")
-        return _fail(f"The database query failed. Is Olist loaded (README, step 5)? ({e.orig})")
+        database_error = e if isinstance(e, DatabaseError) else e.__cause__
+        if not isinstance(database_error, DatabaseError):  # a pandas error not caused by the database
+            return _unexpected(e)
+        if _is_connection_error(database_error):
+            return _fail(f"Cannot reach MySQL. Is the container up and the .env correct? ({database_error.orig})")
+        return _fail(f"The database query failed. Is Olist loaded (README, step 5)? ({database_error.orig})")
     except Exception as e:  # last net: one clean line instead of a stack trace
-        return _fail(f"Unexpected error ({type(e).__name__}): {e}")
+        return _unexpected(e)
     finally:
         if owns_engine:
             engine.dispose()
