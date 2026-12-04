@@ -215,6 +215,7 @@ P4_Data_Automation/
 │   └── README.md              Dashboard guide
 ├── scripts/
 │   ├── load_olist.py          Loads the Kaggle CSV files into MySQL
+│   ├── make_mock_orders.py    Adds ~50 mock orders to a copy of the 9 Kaggle files (demo of new data)
 │   ├── watch_inputs.py        Reruns the load and the ETL when the 9 input CSV change
 │   └── crosscheck_dashboard.py  Compares the dashboard KPIs with raw SQL on MySQL
 ├── tests/                     pytest, one file per module
@@ -343,6 +344,12 @@ You see `watching ...`, then each run (load, then ETL) and any `ERROR: ...` line
 1. Start the watcher and wait for the first run to end (`3/3 CSV generated` in the logs).
 2. In another terminal, modify an input file, for example `touch kaggle/olist_orders_dataset.csv`.
 3. About 10 seconds later the logs show a new run (load, then ETL) and the files in `output/` have a new date. The dashboard shows a "New data is available" banner within 30 seconds; click "Refresh now" (or the "Refresh data" button) to see the new figures.
+
+**Try it with new data (mock orders).** To see the whole chain react to *new* rows, not just a `touch`, generate a copy of the 9 Kaggle files with about 50 extra mock orders:
+```bash
+docker compose run --rm --no-deps -v ./scripts:/app/scripts -v ./kaggle_update:/app/kaggle_update etl python -m scripts.make_mock_orders --out /app/kaggle_update
+```
+This writes `kaggle_update/` (git-ignored): the real rows unchanged, then the new ones (ids start with `mock-`) in `olist_orders`, `olist_order_items`, `olist_order_payments`, `olist_order_reviews` and `olist_customers`; the 4 other files are copied as they are. The orders are dated in the last busy month of the data (August 2018) and reuse real products, sellers and prices. Start the watcher on that folder (`INPUT_DIR=./kaggle_update docker compose --profile tools up -d watcher`), or copy the 9 files over `kaggle/` while it watches `kaggle/`: after a run the dashboard shows the new orders and a yellow "Mock data" banner (it detects the `mock-` ids). The original `kaggle/` files are never changed. Same seed, same orders (`--seed`, `--orders` to change them).
 
 If the ETL fails (for example a grain check), the old `output/*.csv` stay untouched, the error is in `docker compose logs watcher`, and the watcher waits for the files to change before trying again. If the load fails midway, MySQL is left half replaced (the tables are replaced one by one) while `output/` still holds the previous CSV: fix the input files (any change, even `touch` on one file, makes the watcher run the whole load and ETL again).
 

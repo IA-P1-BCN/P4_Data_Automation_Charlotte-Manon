@@ -12,3 +12,6 @@ __pycache__/
 
 # Local team notes
 docs/organisation.txt
+
+# Mock orders added on top of kaggle/ (scripts/make_mock_orders.py)
+kaggle_update/
