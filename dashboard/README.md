@@ -80,6 +80,9 @@ The sidebar has two filters: **purchase year** and **customer state**. Leaving a
 
 - They apply to `pedidos.csv` (KPIs, customers, states and time charts) and `catalogo_productos.csv` (top sellers and categories charts), which both have `purchase_year` and `customer_state`.
 - They do **not** apply to `vendedores.csv`: a seller has no purchase year or customer state, so seller KPIs always cover all years and states.
+- **Reset filters** (sidebar button, disabled when nothing is selected) clears both filters at once.
+- The active filters are repeated in one line under the title (`Filters: 2017 · SP, RJ`), because the sidebar can be collapsed.
+- The filters live in the URL: `?year=2017&state=SP&state=RJ` opens the dashboard on that view, so a view can be shared by copying the address. A value that is not in the data is ignored.
 
 ## Top sellers and categories
 

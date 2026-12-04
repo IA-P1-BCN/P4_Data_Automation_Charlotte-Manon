@@ -93,7 +93,9 @@ MOCK_COMMAND = (
 
 SHOWN_VERSIONS_KEY = "shown_data_versions"  # session state: modification times of the CSVs the last run loaded
 NEW_DATA_CHECK_EVERY = "30s"
-STATE_FILTER_KEY = "state_filter"
+# The widget keys are also the URL parameter names (`?year=2017&state=SP`), see `bind="query-params"` below.
+YEAR_FILTER_KEY = "year"
+STATE_FILTER_KEY = "state"
 MAP_KEY = "state_map"
 MOCK_ID_COLUMNS = {"pedidos": "order_id", "vendedores": "seller_id", "catalogo_productos": "order_id"}
 
@@ -106,6 +108,7 @@ def main() -> None:
     if is_mock_data(datasets):
         show_mock_banner()
     filters = render_sidebar_filters(datasets["pedidos"])
+    st.caption(describe_filters(filters))
     filtered = apply_filters_to_datasets(datasets, filters)
     show_unplaced_orders_caption(datasets["pedidos"], filters)
     if filtered["pedidos"].empty:
@@ -229,15 +232,29 @@ def render_sidebar_filters(pedidos: pd.DataFrame) -> Filters:
     st.sidebar.header("Filters")
     years = st.sidebar.multiselect(
         "Purchase year", sorted(pedidos["purchase_year"].dropna().astype(int).unique()),
-        placeholder="All years", key="year_filter",
+        placeholder="All years", key=YEAR_FILTER_KEY, bind="query-params",  # the URL keeps the view
     )
     states = st.sidebar.multiselect(
         "Customer state", sorted(pedidos["customer_state"].dropna().unique()),
-        placeholder="All states", key=STATE_FILTER_KEY,
+        placeholder="All states", key=STATE_FILTER_KEY, bind="query-params",
     )
+    st.sidebar.button("Reset filters", on_click=reset_filters, disabled=not (years or states))
     st.sidebar.caption("Filters apply to orders and sold items. "
                        "Seller KPIs cover all years and states (no year or state per seller).")
     return Filters(years=years, states=states)
+
+
+def reset_filters() -> None:
+    """Callback of the sidebar button: runs before the rerun, the only moment the widgets can still be changed."""
+    st.session_state[YEAR_FILTER_KEY] = []
+    st.session_state[STATE_FILTER_KEY] = []
+
+
+def describe_filters(filters: Filters) -> str:
+    """The active filters in one line, for the top of the page (the sidebar can be collapsed)."""
+    years = ", ".join(str(year) for year in filters.years) or "all years"
+    states = ", ".join(filters.states) or "all states"
+    return f"Filters: {years} · {states}"
 
 
 def apply_filters_to_datasets(datasets: dict[str, pd.DataFrame], filters: Filters) -> dict[str, pd.DataFrame]:
