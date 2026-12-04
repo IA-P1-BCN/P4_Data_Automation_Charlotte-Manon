@@ -280,7 +280,7 @@ Enter your `DB_PASSWORD`, then `SHOW DATABASES;` must list `olist`. Leave with `
 ```bash
 DB_HOST=localhost DB_PORT=3307 uv run python -m scripts.watch_inputs
 ```
-The watcher checks the 9 input files every 5 seconds. When they have not changed for 3 seconds, it loads them into MySQL, then runs `main.py`. If a load or the ETL fails, it waits for the files to change again before retrying. The folder is `kaggle/` by default; set `INPUT_DIR` to watch another one (for example a mock dataset). Stop it with Ctrl+C.
+The watcher checks the 9 input files every 5 seconds. When they have not changed for 3 seconds, it loads them into MySQL, then runs `main.py`. If a load or the ETL fails, it waits for the files to change again before retrying. A load that fails midway leaves MySQL half replaced (the tables are replaced one by one) while `output/` still holds the previous CSV: fix the input files (any change, even `touch` on one file, makes the watcher run the whole load and ETL again). The folder is `kaggle/` by default; set `INPUT_DIR` to watch another one (for example a mock dataset). Stop it with Ctrl+C.
 
 **6. Generate the CSV files**
 ```bash

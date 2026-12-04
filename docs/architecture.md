@@ -91,7 +91,7 @@ Until the dashboard reads the real files (T21, T34), `dashboard/mock_data.py` wr
 
 ### Optional: rerun steps 1 to 4 by itself (`scripts/watch_inputs.py`, T81)
 
-A small loop watches the 9 input files (`INPUT_DIR`, default `kaggle/`). Every 5 seconds it reads the last-modified time of each file. When all 9 exist and have not changed for 3 seconds (so a copy in progress is never loaded), it runs `load_olist.main(INPUT_DIR)` and, only if that succeeds, `python main.py`. If either one fails, it does not retry until the files change again. Same safety net as a manual run: a failed grain check leaves `output/` untouched.
+A small loop watches the 9 input files (`INPUT_DIR`, default `kaggle/`). Every 5 seconds it reads the last-modified time and the size of each file. When all 9 exist and have not changed for 3 seconds (so a copy in progress is never loaded), it runs `load_olist.main(INPUT_DIR)` and, only if that succeeds, `python main.py`. If either one fails, it does not retry until the files change again. Same safety net as a manual run: a failed grain check leaves `output/` untouched.
 
 Start it with `uv run python -m scripts.watch_inputs` (with `DB_HOST=localhost` and `DB_PORT=3307` outside Docker). Planned next: a Docker `watcher` service (T82) and a dashboard that reloads when the 3 CSV change (T83).
 

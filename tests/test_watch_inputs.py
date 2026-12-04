@@ -26,6 +26,16 @@ def test_signature_changes_when_a_file_is_rewritten(tmp_path):
     assert w.signature(tmp_path) != before
 
 
+def test_signature_changes_when_the_size_changes_but_not_the_mtime(tmp_path):
+    make_files(tmp_path)
+    f = tmp_path / "olist_orders_dataset.csv"
+    os.utime(f, ns=(5_000_000_000, 5_000_000_000))
+    before = w.signature(tmp_path)
+    f.write_text("longer content")
+    os.utime(f, ns=(5_000_000_000, 5_000_000_000))  # same mtime, different size
+    assert w.signature(tmp_path) != before
+
+
 def test_runs_once_when_the_files_are_new(tmp_path):
     make_files(tmp_path)
     calls = []

@@ -16,9 +16,10 @@ POLL_SECONDS = 5
 
 
 def signature(input_dir: Path) -> tuple | None:
-    """One number per input file (its last-modified time). None if a file is missing."""
+    """Last-modified time and size of each input file. None if a file is missing."""
     try:
-        return tuple((input_dir / name).stat().st_mtime_ns for name in TABLES)
+        stats = [(input_dir / name).stat() for name in TABLES]
+        return tuple((st.st_mtime_ns, st.st_size) for st in stats)  # size catches a replacement that keeps the mtime
     except FileNotFoundError:  # a file is missing, or still being copied
         return None
 
