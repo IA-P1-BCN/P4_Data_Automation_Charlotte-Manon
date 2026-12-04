@@ -2,5 +2,5 @@
 
 > Mirror of the acceptance criteria of issue #35. Tick them on the issue, not here.
 
-- [ ] 1.1 Works on a fresh clone
-- [ ] 1.2 README fixed where it was unclear
+- [x] 1.1 Works on a fresh clone
+- [x] 1.2 README fixed where it was unclear

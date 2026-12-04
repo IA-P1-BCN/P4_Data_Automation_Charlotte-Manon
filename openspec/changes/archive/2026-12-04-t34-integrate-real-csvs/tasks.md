@@ -2,6 +2,6 @@
 
 > Mirror of the acceptance criteria of issue #34. Tick them on the issue, not here.
 
-- [ ] 1.1 Dashboard shows real data without errors
-- [ ] 1.2 Revenue KPI matches MySQL payments
-- [ ] 1.3 All 4 charts and 2 filters work
+- [x] 1.1 Dashboard shows real data without errors
+- [x] 1.2 Revenue KPI matches MySQL payments
+- [x] 1.3 All 4 charts and 2 filters work

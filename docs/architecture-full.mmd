@@ -1,71 +1,88 @@
-%% THE PIPELINE, left to right. START = 9 Kaggle CSV files. END = 3 CSV files in output/.
-%% The dashboard is the other half: it only reads the 3 CSV files.
-%% Legend: green = data, blue = Python code, thick blue = safety net, red = stop.
-%% Render: paste into https://mermaid.live
+%% HOW TO READ: left to right. Raw Kaggle files -> pipeline (steps 1 to 4) -> 3 CSV files -> dashboard.
+%% Every box has a title in capitals that says WHAT it is, then a line "In plain words".
+%% Legend: green = data, blue = Python code, thick blue = safety net, orange = hand-over files, red = stop.
+%% Render: paste into https://mermaid.live, or open the file on GitHub.
 %%{init: {'theme':'base','themeVariables':{'fontSize':'18px','textColor':'#000000','lineColor':'#333333','edgeLabelBackground':'#ffffff','primaryTextColor':'#000000','clusterBkg':'#ffffff'},'flowchart':{'nodeSpacing':30,'rankSpacing':60}}}%%
 flowchart LR
-    subgraph PIPE["THE PIPELINE (ETL)  -  starts at the Kaggle files, ends at the 3 CSV files  -  run by: python main.py"]
+
+    subgraph INPUT["INPUT - the raw data<br/>9 CSV files downloaded from Kaggle<br/>(never committed to git)"]
+        direction TB
+        K[("folder kaggle/<br/>9 CSV files<br/>orders, items, payments,<br/>customers, reviews...")]
+    end
+
+    subgraph AUTO["AUTOMATION - the WATCHER (optional)<br/>Docker service watcher, file scripts/watch_inputs.py<br/>In plain words: a guard that reruns everything<br/>by itself when the 9 files change"]
+        direction TB
+        W["every 5 s: look at the 9 files<br/>(date + size)<br/>if unchanged for 3 s: run the pipeline<br/>if the run fails: wait for new changes"]
+    end
+
+    subgraph PIPE["THE PIPELINE (ETL) - run by: docker compose run --rm etl (python main.py)<br/>In plain words: turn the raw files into 3 clean, CHECKED tables"]
         direction LR
 
-        subgraph S1["STEP 1 - Load the raw data<br/>In plain words: put the Kaggle files<br/>into a real database"]
+        subgraph S1["STEP 1 - LOAD into MySQL<br/>file scripts/load_olist.py<br/>In plain words: copy the 9 files<br/>into a real database"]
             direction TB
-            K[("START<br/>9 CSV files<br/>folder kaggle/")]
-            L["scripts/load_olist.py<br/>reads each CSV and copies it<br/>into a MySQL table"]
-            DB[("MySQL (Docker)<br/>9 tables: orders, order_items,<br/>order_payments, customers...")]
-            K --> L --> DB
+            L["reads each CSV,<br/>replaces the MySQL table,<br/>checks the row count"]
+            DB[("MySQL 8.4, Docker service db<br/>9 tables: orders, order_items,<br/>order_payments, customers...")]
+            L --> DB
         end
 
-        subgraph S2["STEP 2 - Ask 3 SQL questions<br/>In plain words: the database answers<br/>with 3 clean tables"]
+        subgraph S2["STEP 2 - ASK 3 SQL questions<br/>folder queries/<br/>In plain words: the database answers<br/>with 3 tables, one per question"]
             direction TB
-            Q1["queries/pedidos.sql<br/>1 line = 1 ORDER<br/>(total paid, delivery days, review)"]
-            Q2["queries/vendedores.sql<br/>1 line = 1 SELLER<br/>(orders, revenue, review)"]
-            Q3["queries/catalogo_productos.sql<br/>1 line = 1 SOLD ITEM<br/>(category, price, year, state)"]
+            Q1["pedidos.sql<br/>1 line = 1 ORDER<br/>(total paid, delivery days, review)"]
+            Q2["vendedores.sql<br/>1 line = 1 SELLER<br/>(orders, revenue, review)"]
+            Q3["catalogo_productos.sql<br/>1 line = 1 SOLD ITEM<br/>(category, price, year, state)"]
         end
 
-        subgraph S3["STEP 3 - Python cleans and checks<br/>file src/olist_ETL.py<br/>In plain words: get the tables, fix their types,<br/>then make sure the numbers are right"]
+        subgraph S3["STEP 3 - CLEAN and CHECK<br/>file src/olist_ETL.py<br/>In plain words: get the tables, fix their types,<br/>then prove the numbers are right"]
             direction TB
             F1["extract(name, engine)<br/>runs ONE .sql file<br/>gives back a table (DataFrame)"]
-            F2["transform(name, df)<br/>fixes the types:<br/>text becomes a date,<br/>numbers become whole numbers"]
-            F3["build_datasets(engine)<br/>does extract + transform<br/>for the 3 queries"]
-            F4["validate_grain(datasets, engine)<br/>THE SAFETY NET, 4 checks:<br/>1 no order twice<br/>2 no seller twice<br/>3 no item twice<br/>4 total of pedidos = total of payments"]
+            F2["transform(name, df)<br/>fixes the types: text becomes a date,<br/>numbers can stay empty"]
+            F3["build_datasets(engine)<br/>extract + transform<br/>for the 3 queries"]
+            F4["validate_grain(datasets, engine)<br/>THE SAFETY NET - 8 checks:<br/>1 no table empty<br/>2 columns = the contract<br/>3-5 no order, seller or item twice<br/>6 less than 1% orders without payment<br/>7 total of pedidos = total of payments<br/>8 sellers and items = total of order_items"]
             F1 --> F2 --> F3 --> F4
         end
 
-        subgraph S4["STEP 4 - Write the result<br/>file main.py<br/>In plain words: one command that runs<br/>everything and saves 3 files"]
+        subgraph S4["STEP 4 - WRITE the result<br/>file main.py, function run()<br/>In plain words: save the 3 files<br/>all together or not at all"]
             direction TB
-            M["run(), in this order:<br/>1 get_db_url() and connect<br/>2 build_datasets<br/>3 validate_grain<br/>4 write the 3 files<br/>5 print 3/3 CSV generated, return 0"]
-            O[("END<br/>output/pedidos.csv<br/>output/vendedores.csv<br/>output/catalogo_productos.csv")]
-            M --> O
+            M["1 get_db_url() and connect<br/>2 build_datasets<br/>3 validate_grain<br/>4 write to a temp folder, then move<br/>the 3 files in together<br/>5 print 3/3 CSV generated, exit code 0"]
         end
+        BAD(["STOP - a check fails or anything else breaks<br/>GrainValidationError says WHICH check and by HOW MUCH<br/>One ERROR line, exit code 1, NO CSV written,<br/>the old CSV files stay as they were"])
+        DB ==>|"the 3 SQL files<br/>are run on it"| S2
+        S2 ==>|"3 raw tables"| F1
+        F4 ==>|"all 8 checks OK"| M
+        DB -.->|"checks 7 and 8 ask the database<br/>for the real totals"| F4
+        F4 -->|"a check fails"| BAD
+        M -.->|"any other failure"| BAD
     end
 
-    subgraph S5["OTHER HALF - Dashboard (not the pipeline)<br/>folder dashboard/, Streamlit, http://localhost:8501<br/>In plain words: reads the 3 CSV files<br/>and shows them, never writes"]
+    subgraph CONTRACT["THE CONTRACT - the hand-over<br/>folder output/ (git-ignored)<br/>In plain words: the ONLY thing the two halves share.<br/>The pipeline writes it, the dashboard reads it"]
         direction TB
-        A["app.py<br/>reads the 3 CSV, draws the filters,<br/>2 tabs: Overview, Delivery"]
-        D["kpis.py: the numbers<br/>charts.py: the graphs and the map<br/>delivery.py: the Delivery tab<br/>tables.py: the table and its download"]
-        U(["The user sees KPIs,<br/>charts and tables<br/>in the browser"])
-        A --> D --> U
+        O[("pedidos.csv<br/>vendedores.csv<br/>catalogo_productos.csv")]
     end
 
-    DB ==>|"the 3 SQL files<br/>are run on it"| S2
-    S2 ==>|"3 raw tables"| F1
-    F4 ==>|"all 4 checks OK"| M
-    O ==>|"hand-over:<br/>read only"| A
+    subgraph DASH["THE DASHBOARD - Streamlit, folder dashboard/, http://localhost:8501<br/>In plain words: reads the 3 files and shows them.<br/>It never talks to MySQL and never writes"]
+        direction TB
+        A["app.py - THE PAGE<br/>loads the 3 CSV (cached by file date),<br/>sidebar filters: year and state,<br/>2 tabs: Overview, Delivery and satisfaction"]
+        D["THE CALCULATIONS (no Streamlit code)<br/>kpis.py: the numbers<br/>charts.py: graphs and map of Brazil<br/>delivery.py: the Delivery tab<br/>tables.py: summary table + CSV download"]
+        FR["freshness.py - IS THE DATA NEW?<br/>compares the file dates every 30 s,<br/>shows Data as of, a banner<br/>and a Refresh button"]
+        U(["The user sees KPIs,<br/>charts, map and tables<br/>in the browser"])
+        A --> D --> U
+        FR --> A
+    end
 
-    DB -.->|"check 4 asks the database<br/>for the real total of payments"| F4
-    BAD(["STOP: a check fails or anything else breaks.<br/>GrainValidationError says WHICH check and by HOW MUCH.<br/>One ERROR line, exit code 1, NO CSV written"])
-    F4 -->|"a check fails"| BAD
-    M -.->|"any other failure"| BAD
+    INPUT ==>|"step 1 copies the files"| PIPE
+    AUTO -.->|"polls"| INPUT
+    AUTO ==>|"changed: reruns step 1, then main.py"| PIPE
+    PIPE ==>|"writes"| CONTRACT
+    CONTRACT ==>|"read only"| DASH
+    CONTRACT -.->|"file date changed"| FR
 
-    CFG["src/config.py + .env<br/>get_db_url() gives the database address.<br/>Used by load_olist.py and main.py"]
-    CFG -.-> L
-    CFG -.-> M
-    MOCK["dashboard/mock_data.py<br/>makes FAKE CSV files (same columns)<br/>so the dashboard can be built early"]
-    MOCK -.-> O
-    W["scripts/watch_inputs.py (T81, optional)<br/>Docker service watcher (T82):<br/>docker compose --profile tools up -d watcher<br/>polls the 9 CSV every 5 s; when they are stable for 3 s<br/>reruns load_olist.py then main.py"]
-    W -.->|"files changed"| L
-    W -.->|"load OK"| M
-    CI["GitHub CI (.github/workflows/ci.yml)<br/>on every pull request: tests, ruff, Docker build"]
+    subgraph SUPPORT["SUPPORT - tools around the flow<br/>(not steps of the flow, so no arrows)"]
+        direction LR
+        CFG["CONFIG - src/config.py + .env<br/>get_db_url() builds the database address.<br/>Used by load_olist.py and main.py"]
+        MOCK["MOCK DATA - dashboard/mock_data.py<br/>writes FAKE CSV files with the same columns<br/>to build the dashboard without MySQL<br/>(the page shows a Mock data banner)"]
+        XCHK["CROSS-CHECK - scripts/crosscheck_dashboard.py<br/>recomputes the KPIs from raw SQL<br/>and compares them with the dashboard"]
+        CI["CI - GitHub Actions<br/>on every pull request:<br/>pytest, ruff, Docker build"]
+    end
 
     classDef data fill:#d1e7dd,stroke:#0f5132,color:#000
     classDef code fill:#cfe2ff,stroke:#084298,color:#000
@@ -74,14 +91,18 @@ flowchart LR
     classDef start fill:#198754,stroke:#0f5132,stroke-width:5px,color:#fff
     classDef end_ fill:#fd7e14,stroke:#a04a00,stroke-width:5px,color:#000
     class DB data
-    class W,L,F1,F2,F3,M,A,D,Q1,Q2,Q3,CFG,MOCK,CI code
+    class W,L,F1,F2,F3,M,A,D,FR,Q1,Q2,Q3,CFG,MOCK,XCHK,CI code
     class F4 safety
     class BAD stop
     class K start
     class O end_
+    style INPUT fill:#f1fff5,stroke:#198754,stroke-width:3px,color:#000
+    style AUTO fill:#f3f0ff,stroke:#6f42c1,stroke-width:3px,stroke-dasharray:6 4,color:#000
     style PIPE fill:#fffbe6,stroke:#b58900,stroke-width:4px,color:#000
     style S1 fill:#fdf2ff,stroke:#999,color:#000
     style S2 fill:#effffd,stroke:#999,color:#000
     style S3 fill:#fff7ee,stroke:#999,color:#000
     style S4 fill:#eefcff,stroke:#999,color:#000
-    style S5 fill:#f1fff5,stroke:#999,stroke-dasharray:6 4,color:#000
+    style CONTRACT fill:#fff3e6,stroke:#a04a00,stroke-width:4px,color:#000
+    style DASH fill:#f1fff5,stroke:#0f5132,stroke-width:3px,color:#000
+    style SUPPORT fill:#f8f9fa,stroke:#999,stroke-dasharray:6 4,color:#000

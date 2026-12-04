@@ -290,3 +290,11 @@ The grain validation SHALL run before any file is written, so a failed check lea
 #### Scenario: ETL fails
 - **WHEN** `main.py` fails (for example a grain check)
 - **THEN** the previous `output/*.csv` files are left as they were (the ETL rule) and the watcher keeps polling without retrying until the files change again
+
+### Requirement: T21 Deliver first real CSVs to the dashboard (milestone)
+The project SHALL deliver T21 (issue #21): Deliver first real CSVs to the dashboard (milestone).
+
+#### Scenario: T21 acceptance criteria are met
+- WHEN T21 is reviewed against its acceptance criteria
+- THEN At least `pedidos.csv` generated from real data
+- AND Manon notified in the issue
