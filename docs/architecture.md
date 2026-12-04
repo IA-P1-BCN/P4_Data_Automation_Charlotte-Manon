@@ -135,6 +135,7 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 |---|---|---|
 | Config | `src/config.py`, `.env` | `get_db_url()`; `.env` is read only by the entry points (`main.py`, `load_olist.py`, `watch_inputs.py`, `crosscheck_dashboard.py`), not at import. |
 | Mock data | `dashboard/mock_data.py` | Fake CSV files with the same columns. |
+| Mock orders | `scripts/make_mock_orders.py` | Copies the 9 Kaggle files into `kaggle_update/` and adds about 50 mock orders (ids start with `mock-`) to 5 of them: a demo of new data for the watcher. |
 | Cross-check | `scripts/crosscheck_dashboard.py` | Recomputes 6 dashboard KPIs (revenue, orders, late share, delivery time, review score, unique customers) from raw SQL on the Olist tables and compares them with the dashboard's own functions applied to `output/pedidos.csv`. Exit `0` = all match. |
 | CI | `.github/workflows/ci.yml` | On every push and pull request to `dev` or `main`: `pytest`, `ruff`, Docker build and a healthy `db`. |
 | Specs | `openspec/` | One change per ticket, archived when the ticket is done. |
@@ -164,8 +165,8 @@ The dashboard only gets `output/` in read-only mode (`docker-compose.yml`): it c
 | Dashboard "Data as of", banner and refresh | PR #178 | done (`dashboard/freshness.py`) |
 | First real CSV files, dashboard on real data, cross-check | T21, T34 | done (`scripts/crosscheck_dashboard.py`) |
 | README: ETL and automation explanation | T22 | done |
-| End-to-end test: new data updates the dashboard | T84 | on hold |
-| Mock Olist CSV in the exact Kaggle format | T85 | on hold |
+| End-to-end test: new data updates the dashboard | T84 | planned (can start: the new data now exists, T85) |
+| Mock orders on top of the real Kaggle CSV (~50 new orders) | T85 | done (`scripts/make_mock_orders.py`) |
 | Clean-clone test, final README review | T35, T36 | done |
 
 ## Run it
