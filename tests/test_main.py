@@ -235,3 +235,58 @@ def test_run_does_not_dispose_an_engine_it_was_given(ok_pipeline, tmp_path):
     main.run(engine=engine, output_dir=tmp_path)
 
     assert engine.disposed == 0
+
+
+def _pandas_wrapped(sa_error):
+    """pandas.read_sql re-raises driver errors as its own DatabaseError, keeping the original as __cause__."""
+    try:
+        raise sa_error
+    except Exception as e:
+        try:
+            raise pd.errors.DatabaseError("Execution failed on sql 'SELECT\n ...'") from e
+        except pd.errors.DatabaseError as wrapped:
+            return wrapped
+
+
+def test_run_pandas_wrapped_missing_table_is_one_line_that_says_to_load_olist(monkeypatch, tmp_path, capsys):
+    err_in = _pandas_wrapped(ProgrammingError("SELECT 1", {}, Exception("Table 'olist.orders' doesn't exist")))
+    monkeypatch.setattr(main, "build_datasets", lambda engine: (_ for _ in ()).throw(err_in))
+
+    code = main.run(engine=object(), output_dir=tmp_path)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "Is Olist loaded" in err
+    assert "Unexpected error" not in err
+    assert len(err.strip().splitlines()) == 1
+
+
+def test_run_pandas_wrapped_connection_error_says_cannot_reach_mysql(monkeypatch, tmp_path, capsys):
+    err_in = _pandas_wrapped(OperationalError("SELECT 1", {}, Exception("Can't connect")))
+    monkeypatch.setattr(main, "build_datasets", lambda engine: (_ for _ in ()).throw(err_in))
+
+    code = main.run(engine=object(), output_dir=tmp_path)
+
+    assert code == 1
+    assert "Cannot reach MySQL" in capsys.readouterr().err
+
+
+def test_run_pandas_error_without_database_cause_is_one_unexpected_error_line(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(main, "build_datasets", lambda engine: (_ for _ in ()).throw(pd.errors.DatabaseError("a\nb")))
+
+    code = main.run(engine=object(), output_dir=tmp_path)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert err.startswith("ERROR: Unexpected error (DatabaseError)")
+    assert len(err.strip().splitlines()) == 1
+
+
+def test_run_any_other_multiline_error_is_collapsed_to_one_line(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(main, "build_datasets", lambda engine: (_ for _ in ()).throw(RuntimeError("a\nb")))
+
+    code = main.run(engine=object(), output_dir=tmp_path)
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert err.strip() == "ERROR: Unexpected error (RuntimeError): a b"

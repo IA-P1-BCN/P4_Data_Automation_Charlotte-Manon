@@ -299,7 +299,7 @@ docker compose down -v     # also DELETES the database (data loaded in MySQL is 
 
 ### Troubleshooting
 - **`ERROR 1045 Access denied for user 'root'`**: MySQL keeps the password it was **first created** with, stored in a Docker volume. Changing `DB_PASSWORD` afterwards has no effect. Either use the old password, or recreate the database with `docker compose down -v` (it erases the data, so you must reload Olist).
-- **`ERROR: Configuration error. Missing environment variables: ...`** (from `python main.py`): fill the named variable in `.env` (see `.env.example`).
+- **`ERROR: Configuration error. Missing environment variables: ...`** (from `python main.py`): fill the named variable in `.env` (see `.env.example`). The same `Configuration error.` prefix also appears for a wrong value, for example `DB_PORT must be a number, got 'abc'`: fix that value in `.env`.
 - **`ERROR: Cannot reach MySQL.`**: start the database (`docker compose up -d db`). Running `python main.py` on your machine with `DB_HOST=db` fails with "Unknown MySQL server host 'db'": `db` only exists inside Docker: set `DB_HOST=localhost` and `DB_PORT=3307` in `.env` (`docker compose run --rm etl` always uses `db`, whatever `.env` says).
 - **`ERROR: Validation failed, no CSV written.`**: a grain check failed (the 8 checks of [section 7, Grain validation](#7-grain-validation)); the message says which one and by how much.
 - **`ERROR: The database query failed. Is Olist loaded?`**: MySQL answers but a table is missing: load the data (steps 1 to 5 above).
