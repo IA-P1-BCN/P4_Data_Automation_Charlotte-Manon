@@ -62,6 +62,9 @@ flowchart LR
     CFG -.-> M
     MOCK["dashboard/mock_data.py<br/>makes FAKE CSV files (same columns)<br/>so the dashboard can be built early"]
     MOCK -.-> O
+    W["scripts/watch_inputs.py (T81, optional)<br/>polls the 9 CSV every 5 s; when they are stable for 3 s<br/>reruns load_olist.py then main.py"]
+    W -.->|"files changed"| L
+    W -.->|"load OK"| M
     CI["GitHub CI (.github/workflows/ci.yml)<br/>on every pull request: tests, ruff, Docker build"]
 
     classDef data fill:#d1e7dd,stroke:#0f5132,color:#000
@@ -71,7 +74,7 @@ flowchart LR
     classDef start fill:#198754,stroke:#0f5132,stroke-width:5px,color:#fff
     classDef end_ fill:#fd7e14,stroke:#a04a00,stroke-width:5px,color:#000
     class DB data
-    class L,F1,F2,F3,M,A,D,Q1,Q2,Q3,CFG,MOCK,CI code
+    class W,L,F1,F2,F3,M,A,D,Q1,Q2,Q3,CFG,MOCK,CI code
     class F4 safety
     class BAD stop
     class K start

@@ -207,6 +207,7 @@ P4_Data_Automation/
 │   ├── app.py                 Streamlit dashboard (reads output/*.csv)
 │   └── README.md              Dashboard guide
 ├── scripts/load_olist.py      Loads the Kaggle CSV files into MySQL
+├── scripts/watch_inputs.py    Reruns the load and the ETL when the 9 input CSV change
 ├── Dockerfile                 One image for the ETL and the dashboard
 ├── docker-compose.yml         Services: db (MySQL), etl, dashboard
 ├── .dockerignore              Files kept out of the Docker image
@@ -274,6 +275,12 @@ Enter your `DB_PASSWORD`, then `SHOW DATABASES;` must list `olist`. Leave with `
    docker compose run --rm etl python -m scripts.load_olist
    ```
 3. Check: `SELECT COUNT(*) FROM orders;` returns 99,441.
+
+**Optional: rerun automatically when the input CSV change**
+```bash
+DB_HOST=localhost DB_PORT=3307 uv run python -m scripts.watch_inputs
+```
+The watcher checks the 9 input files every 5 seconds. When they have not changed for 3 seconds, it loads them into MySQL, then runs `main.py`. If a load or the ETL fails, it waits for the files to change again before retrying. A load that fails midway leaves MySQL half replaced (the tables are replaced one by one) while `output/` still holds the previous CSV: fix the input files (any change, even `touch` on one file, makes the watcher run the whole load and ETL again). The folder is `kaggle/` by default; set `INPUT_DIR` to watch another one (for example a mock dataset). Stop it with Ctrl+C.
 
 **6. Generate the CSV files**
 ```bash
