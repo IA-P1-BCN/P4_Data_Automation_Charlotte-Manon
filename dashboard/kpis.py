@@ -278,20 +278,25 @@ def small_sample_note(order_count: int) -> str | None:
             "averages and shares can swing a lot, read them as indicative.")
 
 
-# --- Seller KPIs (not filtered) ---------------------------------------------------------------------------
+# --- Seller KPIs (follow the filters) -----------------------------------------------------------------------
 
 TOP_SELLERS_KPI = 10
 
 
-def seller_kpis(vendedores: pd.DataFrame) -> list[Kpi]:
-    """Seller KPIs of README section 6; `vendedores` has no year or state, so the filters never apply."""
-    total_revenue_sellers = vendedores["revenue"].sum()
-    top_revenue = vendedores["revenue"].nlargest(TOP_SELLERS_KPI).sum()
+def seller_kpis(catalogo: pd.DataFrame) -> list[Kpi]:
+    """Seller KPIs of README section 6, from the (filtered) sold items so they follow the year and state filters.
+
+    `vendedores.csv` has no year or state, but `catalogo_productos.csv` has both and its item prices add up to the
+    same seller revenue (grain check 8): with no filter the figures are the ones of `vendedores.csv`.
+    """
+    revenue_by_seller = catalogo.groupby("seller_id")["price"].sum()
+    total_revenue_sellers = revenue_by_seller.sum()
+    top_revenue = revenue_by_seller.nlargest(TOP_SELLERS_KPI).sum()
     return [
-        Kpi("Active sellers", f"{len(vendedores):,}", "Number of sellers in vendedores.csv, all years and states."),
-        Kpi("Average revenue per seller", format_brl(vendedores["revenue"].mean(), decimals=0),
-            "Mean of seller revenue (sum of item prices), all years and states."),
+        Kpi("Active sellers", f"{len(revenue_by_seller):,}", "Sellers with at least one item sold in the selection."),
+        Kpi("Average revenue per seller", format_brl(revenue_by_seller.mean(), decimals=0),
+            "Mean of seller revenue (sum of item prices) in the selection."),
         Kpi(f"Top-{TOP_SELLERS_KPI} sellers revenue share",
             format_percent(top_revenue / total_revenue_sellers if total_revenue_sellers else None),
-            f"Revenue of the {TOP_SELLERS_KPI} best sellers / total seller revenue, all years and states."),
+            f"Revenue of the {TOP_SELLERS_KPI} best sellers / total seller revenue, in the selection."),
     ]

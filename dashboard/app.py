@@ -127,7 +127,7 @@ def main() -> None:
         render_customer_section(filtered["pedidos"])
         render_state_revenue_section(filtered["pedidos"], datasets["pedidos"], filters)
         render_monthly_trend_section(filtered["pedidos"])
-        render_sellers_and_categories_section(filtered["catalogo_productos"], datasets["vendedores"])
+        render_sellers_and_categories_section(filtered["catalogo_productos"])
         render_summary_table_section(filtered["pedidos"])
     with delivery_tab:
         render_delivery_tab(filtered["pedidos"])
@@ -239,8 +239,7 @@ def render_sidebar_filters(pedidos: pd.DataFrame) -> Filters:
         placeholder="All states", key=STATE_FILTER_KEY, bind="query-params",
     )
     st.sidebar.button("Reset filters", on_click=reset_filters, disabled=not (years or states))
-    st.sidebar.caption("Filters apply to orders and sold items. "
-                       "Seller KPIs cover all years and states (no year or state per seller).")
+    st.sidebar.caption("Filters apply to orders, sold items and the seller KPIs.")
     return Filters(years=years, states=states)
 
 
@@ -393,12 +392,12 @@ def render_monthly_trend_section(pedidos: pd.DataFrame) -> None:
     show_figures(monthly_trend_table(monthly))
 
 
-def render_sellers_and_categories_section(catalogo: pd.DataFrame, vendedores: pd.DataFrame) -> None:
+def render_sellers_and_categories_section(catalogo: pd.DataFrame) -> None:
     st.subheader("Top sellers and categories")
     theme = current_theme()
     st.markdown("**Seller KPIs**")
-    st.caption("From `vendedores.csv`: they cover all years and states and ignore the filters.")
-    render_kpi_row(seller_kpis(vendedores))
+    st.caption("Computed from the sold items (`catalogo_productos.csv`): they follow the year and state filters.")
+    render_kpi_row(seller_kpis(catalogo))
     if catalogo.empty:
         st.info("No item sold in the selected years and states.")
         return
@@ -417,11 +416,12 @@ def render_summary_table_section(pedidos: pd.DataFrame) -> None:
     st.subheader("Summary by state")
     st.caption("Click a column header to sort. Both downloads follow the year and state filters.")
     summary = state_summary(pedidos)
-    st.dataframe(summary, hide_index=True, column_config={
+    st.dataframe(summary, hide_index=True, height="content", column_config={
         "Orders": st.column_config.NumberColumn(format="localized"),
         "Revenue (R$)": st.column_config.NumberColumn(format="localized"),
         "Average ticket (R$)": st.column_config.NumberColumn(format="%.2f"),
-        "Late deliveries (%)": st.column_config.NumberColumn(format="%.1f"),
+        "Late deliveries (%)": st.column_config.ProgressColumn(
+            format="%.1f", min_value=0, max_value=max([1.0, *summary["Late deliveries (%)"].dropna()])),
         "Avg delivery (days)": st.column_config.NumberColumn(format="%.1f"),
         "Avg review (/5)": st.column_config.NumberColumn(format="%.2f"),
     })

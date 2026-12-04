@@ -136,7 +136,7 @@ Categories axis. It contains year and state, so the dashboard filters apply.
 ### 5.4 Things to remember
 - `vendedores.revenue` and the revenue of `catalogo_productos` are sums of item `price` (no freight, no vouchers). They **differ** from `payment_total` in `pedidos`. This is expected.
 - Customer analysis (new vs repeat customers, orders per customer) is computed in the dashboard by grouping `pedidos` by `customer_unique_id`.
-- **Filters and `vendedores`:** `vendedores` has no year or customer state column, so the dashboard filters do not apply to it. The top-sellers chart is built from `catalogo_productos` grouped by `seller_id` (it has `purchase_year` and `customer_state`). `vendedores` only feeds seller KPIs, which ignore the filters; the dashboard README says so.
+- **Filters and `vendedores`:** `vendedores` has no year or customer state column, so the dashboard filters cannot apply to it. The top-sellers chart is built from `catalogo_productos` grouped by `seller_id` (it has `purchase_year` and `customer_state`). The dashboard computes the seller KPIs from `catalogo_productos` too, so they follow the filters; `vendedores.csv` stays the seller-grain file for other uses.
 
 ### 5.5 Null and missing-value rules
 - `pedidos.payment_total` is NULL (empty in the CSV) for an order with no payment row: a missing payment is not a free order. Olist has 1 such order. An order whose payments sum to 0 (vouchers) stays at 0.
