@@ -91,7 +91,7 @@ MOCK_COMMAND = (
     "python dashboard/mock_data.py"
 )
 
-VERSIONS_KEY = "data_versions"  # session state: modification times of the CSVs this session shows
+SHOWN_VERSIONS_KEY = "shown_data_versions"  # session state: modification times of the CSVs the last run loaded
 NEW_DATA_CHECK_EVERY = "30s"
 STATE_FILTER_KEY = "state_filter"
 MAP_KEY = "state_map"
@@ -137,7 +137,8 @@ def load_datasets() -> dict[str, pd.DataFrame]:
         show_missing_data(missing)
         st.stop()
     datasets = {}
-    versions = session_data_versions()
+    versions = csv_versions()
+    st.session_state[SHOWN_VERSIONS_KEY] = versions
     for name in CSV_DTYPES:
         try:
             datasets[name] = load_csv(name, versions[name])
@@ -151,38 +152,30 @@ def csv_path(name: str) -> Path:
     return OUTPUT_DIR / f"{name}.csv"
 
 
-def session_data_versions() -> DataVersions:
-    """The file versions this session shows: pinned at the first run, moved only by a refresh.
-
-    Pinning keeps the page consistent while the ETL rewrites the files; the banner tells when to refresh.
-    """
-    if set(st.session_state.get(VERSIONS_KEY, {})) != set(CSV_DTYPES):  # first run, or a file was missing at a refresh
-        st.session_state[VERSIONS_KEY] = current_versions({name: csv_path(name) for name in CSV_DTYPES})
-    return st.session_state[VERSIONS_KEY]
-
-
-def refresh_data() -> None:
-    """Re-read the CSVs: forget the cached copies and pin the versions now on disk."""
-    st.cache_data.clear()
-    st.session_state[VERSIONS_KEY] = current_versions({name: csv_path(name) for name in CSV_DTYPES})
+def csv_versions() -> DataVersions:
+    """Modification time of each contract CSV on disk now."""
+    return current_versions({name: csv_path(name) for name in CSV_DTYPES})
 
 
 def render_data_freshness() -> None:
-    """'Data as of' date with a Refresh button, and a banner when the files changed since they were loaded."""
+    """'Data as of' date with a Refresh button, and a banner when the files changed since the last load.
+
+    The latest files always win: every run of the page (any click, or Refresh) reloads what is on disk, and the
+    mtime in the `load_csv` cache key makes a rewritten file miss the cache. The date shown is the one of the files
+    this run loaded; the banner only tells an idle page that newer files exist.
+    """
     date_column, button_column = st.columns([0.8, 0.2], vertical_alignment="center")
-    date_column.caption(data_as_of(session_data_versions()))
-    button_column.button("Refresh data", on_click=refresh_data, key="refresh_header")
+    date_column.caption(data_as_of(st.session_state[SHOWN_VERSIONS_KEY]))
+    button_column.button("Refresh data", key="refresh_header")  # a click reruns the page, which reloads the files
     render_new_data_banner()
 
 
 @st.fragment(run_every=NEW_DATA_CHECK_EVERY)
 def render_new_data_banner() -> None:
     """Checks the files every NEW_DATA_CHECK_EVERY, without rerunning the whole page."""
-    on_disk = current_versions({name: csv_path(name) for name in CSV_DTYPES})
-    if has_new_data(session_data_versions(), on_disk):
+    if has_new_data(st.session_state[SHOWN_VERSIONS_KEY], csv_versions()):
         st.info("New data is available: the files in `output/` changed since this page was loaded.", icon="🔄")
         if st.button("Refresh now", key="refresh_banner"):
-            refresh_data()
             st.rerun()  # a fragment only reruns itself: the whole page must reload the data
 
 
