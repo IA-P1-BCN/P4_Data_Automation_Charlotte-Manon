@@ -63,6 +63,7 @@ from tables import state_summary, to_csv_bytes
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
 GEOJSON_PATH = Path(__file__).resolve().parent / "assets" / "brazil_states.geojson"
+FILM_PATH = Path(__file__).resolve().parent / "assets" / "where-the-parcels-go.mp4"
 
 # Contract types (README section 5). Nullable integers use pandas "Int64".
 CSV_DTYPES = {
@@ -122,7 +123,7 @@ def main() -> None:
     if sample_note:
         st.warning(sample_note, icon="⚠️")
     render_kpis(filtered["pedidos"], comparison)
-    overview_tab, delivery_tab = st.tabs(["Overview", "Delivery and satisfaction"])
+    overview_tab, delivery_tab, film_tab = st.tabs(["Overview", "Delivery and satisfaction", "Film"])
     with overview_tab:
         render_customer_section(filtered["pedidos"])
         render_state_revenue_section(filtered["pedidos"], datasets["pedidos"], filters)
@@ -131,6 +132,8 @@ def main() -> None:
         render_summary_table_section(filtered["pedidos"])
     with delivery_tab:
         render_delivery_tab(filtered["pedidos"])
+    with film_tab:
+        render_film_tab(FILM_PATH)
 
 
 def load_datasets() -> dict[str, pd.DataFrame]:
@@ -458,6 +461,16 @@ def render_delivery_tab(pedidos: pd.DataFrame) -> None:
         st.caption(caption)
     st.plotly_chart(late_orders_figure(ranking, delivered, theme=theme))
     show_figures(late_ranking_table(ranking))
+
+
+def render_film_tab(film_path: Path) -> None:
+    """The narrated film of the findings. It is a recording: neither the filters nor new data change it."""
+    st.subheader("Where the parcels go")
+    if not film_path.exists():
+        st.info(f"The film is not available: `{film_path.name}` is missing from `dashboard/assets/`.")
+        return
+    st.caption("A recording of all orders from 2016 to 2018: it does not follow the filters or new data.")
+    st.video(str(film_path))
 
 
 if __name__ == "__main__":
