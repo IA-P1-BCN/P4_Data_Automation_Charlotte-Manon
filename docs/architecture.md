@@ -116,7 +116,7 @@ Start it with `docker compose --profile tools up -d watcher` (same `p4-olist` im
 
 | File | What it does |
 |---|---|
-| `app.py` | The page. Reads the 3 CSV files (`load_csv`, cached by file modification time), draws the sidebar filters (year, state), calls the files below, shows a message if a CSV is missing or unreadable. Two tabs: **Overview** and **Delivery and satisfaction**. |
+| `app.py` | The page. Reads the 3 CSV files (`load_csv`, cached by file modification time), draws the sidebar filters (year, state), calls the files below, shows a message if a CSV is missing or unreadable. Three tabs: **Overview**, **Delivery and satisfaction** and **Film** (plays the recorded film of the findings). |
 | `freshness.py` | Is the data new? `current_versions` reads the modification time of each CSV, `data_as_of` builds the "Data as of ..." line (UTC), `has_new_data` compares two readings. No Streamlit code. |
 | `kpis.py` | Computes the numbers: total revenue, order count, average ticket, late-delivery share, average delivery days, review score, unique and repeat customers, seller KPIs, change against the previous year. |
 | `charts.py` | Builds the Plotly graphs: customers, revenue by state, clickable map of Brazil, monthly trend, top sellers and categories. |
