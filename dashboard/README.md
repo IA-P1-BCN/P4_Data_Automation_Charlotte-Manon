@@ -56,7 +56,7 @@ Each chart has a "See the figures" expander with the numbers behind it, and its 
 
 ### Delivery and satisfaction tab
 
-The page has two tabs, **Overview** (everything above) and **Delivery and satisfaction**. The filters and the key figures apply to both. The tab shows, for delivered orders (columns `is_late`, `delivery_days`, `review_score`, `customer_state` of `pedidos`):
+The page has three tabs: **Overview** (everything above), **Delivery and satisfaction** and **Film** (see below). The filters and the key figures apply to the first two. The tab shows, for delivered orders (columns `is_late`, `delivery_days`, `review_score`, `customer_state` of `pedidos`):
 
 | View | What it shows |
 |---|---|
@@ -73,6 +73,10 @@ Under the revenue-by-state bars, a map colours each state by revenue (darker = m
 ### Summary table and downloads
 
 "Summary by state" lists, per customer state of the selection, orders, revenue, average ticket, late deliveries, delivery time and review score. Click a column header to sort; the table shows all states without scrolling and the late-deliveries column has a bar, so the worst states stand out. Two buttons download CSVs that follow the filters: the table as shown, and the filtered orders row by row. The orders file has every column of `pedidos.csv`, including the pseudonymous `customer_unique_id` (the Olist customer id, not a name or an address).
+
+### Film tab
+
+Plays `dashboard/assets/where-the-parcels-go.mp4`, an 88-second narrated film of the findings on a 3D map of Brazil. It is a recording of all orders from 2016 to 2018, so **it does not follow the filters or new data**. If the file is missing, the tab says so and the rest of the page works.
 
 ## Filters
 
